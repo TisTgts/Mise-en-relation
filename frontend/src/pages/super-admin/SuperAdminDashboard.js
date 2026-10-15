@@ -41,7 +41,7 @@ const QUICK_LINKS = [
   { to: '/super-admin/sante', label: 'Santé & Monitoring', desc: 'État des API, erreurs, latence', icon: FiActivity, tone: 'from-rose-500 to-red-600' },
   { to: '/super-admin/pays', label: 'Pays de l\'application', desc: 'Basculer le contexte régional', icon: FiGlobe, tone: 'from-cyan-500 to-sky-600' },
   { to: '/admin/users', label: 'Utilisateurs', desc: 'Tous les comptes de la plateforme', icon: FiUsers, tone: 'from-indigo-500 to-blue-600' },
-  { to: '/admin/categories', label: 'Catégories', desc: 'Taxonomie des services', icon: FiGrid, tone: 'from-emerald-500 to-teal-600' },
+  { to: '/super-admin/categories', label: 'Catégories & formulaires', desc: 'Types de service et précisions demandées', icon: FiGrid, tone: 'from-emerald-500 to-teal-600' },
   { to: '/admin/transactions', label: 'Transactions', desc: 'Suivi financier', icon: FiBarChart2, tone: 'from-amber-500 to-orange-600' },
   { to: '/admin/correspondances', label: 'Correspondances', desc: 'Moteur de matching', icon: FiActivity, tone: 'from-rose-500 to-pink-600' },
   { to: '/admin/dashboard', label: 'Tableau de bord admin', desc: 'Vue opérationnelle détaillée', icon: FiDatabase, tone: 'from-slate-500 to-slate-700' },

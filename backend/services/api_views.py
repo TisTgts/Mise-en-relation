@@ -17,7 +17,7 @@ def service_categories_public(request):
     Accessible avec ou sans authentification
     """
     try:
-        categories = CategorieService.objects.filter(est_active=True)
+        categories = CategorieService.objects.filter(est_active=True).prefetch_related('sous_categories', 'champs')
         serializer = CategorieServiceSerializer(categories, many=True)
         return Response({
             'success': True,

@@ -20,6 +20,7 @@ import {
   Button,
   Chip,
   ErrorBanner,
+  InlineError,
   Field,
   LoadingBlock,
   Screen,
@@ -30,6 +31,7 @@ import LocationMapPreview from '../../components/LocationMapPreview';
 import LocationPicker from '../../components/LocationPicker';
 import { colors, radii, shadows, spacing } from '../../config/theme';
 import { useAuth } from '../../contexts/AuthContext';
+import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { fetchMyProfile, updateMe, updateProfile } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
 import { API_BASE_URL } from '../../config/api';
@@ -202,6 +204,11 @@ export default function ProfileScreen({ navigation }) {
       return undefined;
     }, [load])
   );
+
+  useRefreshOnReconnect(() => {
+    if (hasLoaded.current || dirtyRef.current) return;
+    load({ silent: false });
+  });
 
   const dirty = useMemo(() => {
     const accountDirty =
@@ -466,7 +473,8 @@ export default function ProfileScreen({ navigation }) {
 
         <View style={[styles.sheet, shadows.card]}>
           {loading && !user ? <LoadingBlock /> : null}
-          <ErrorBanner message={error || profileError} />
+          <ErrorBanner message={error} />
+          <InlineError message={profileError} onRetry={() => load({ silent: hasLoaded.current })} />
 
           {savedFlash ? (
             <View style={styles.successBanner}>

@@ -14,6 +14,7 @@ import {
 import StarRating from '../../components/StarRating';
 import { colors, radii, shadows, spacing } from '../../config/theme';
 import { useToast } from '../../contexts/ToastContext';
+import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { confirmerMatch, fetchBesoin, findMatchesForBesoin } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
 import { formatMoney, pickTitle } from '../../utils/format';
@@ -128,6 +129,12 @@ export default function BesoinMatchingScreen({ route, navigation }) {
       run();
     }, [loadBesoin, run])
   );
+
+  useRefreshOnReconnect(() => {
+    if (ran) return;
+    loadBesoin();
+    run();
+  });
 
   const onConfirm = (match) => {
     const prestationId =

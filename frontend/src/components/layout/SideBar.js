@@ -37,6 +37,13 @@ const SideBar = ({ isOpen, toggleSidebar, collapsed = false, toggleCollapsed }) 
             section: 'super admin'
           },
           {
+            name: 'Catégories & formulaires',
+            icon: FiGrid,
+            path: '/super-admin/categories',
+            isActive: (p) => p === '/super-admin/categories' || p === '/admin/categories',
+            section: 'super admin'
+          },
+          {
             name: 'Santé & Monitoring',
             icon: FiActivity,
             path: '/super-admin/sante',
@@ -58,12 +65,6 @@ const SideBar = ({ isOpen, toggleSidebar, collapsed = false, toggleCollapsed }) 
             name: 'Utilisateurs',
             icon: FiUsers,
             path: '/admin/users',
-            section: 'administration'
-          },
-          {
-            name: 'Catégories',
-            icon: FiGrid,
-            path: '/admin/categories',
             section: 'administration'
           },
           {

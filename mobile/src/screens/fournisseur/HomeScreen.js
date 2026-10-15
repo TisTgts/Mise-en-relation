@@ -14,6 +14,7 @@ import { InlineError, ListSkeleton, Screen, StatusBadge } from '../../components
 import { colors } from '../../config/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAppData } from '../../contexts/AppDataContext';
+import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { fetchMessages, fetchMyPrestations, fetchTransactions } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
 import { transactionSummary, pickTransactionNextAction } from '../../utils/collaborationView';
@@ -69,6 +70,8 @@ export default function FournisseurHomeScreen({ navigation }) {
       load(hasLoaded.current ? 'refresh' : 'initial');
     }, [load])
   );
+
+  useRefreshOnReconnect(() => load(hasLoaded.current ? 'refresh' : 'initial'));
 
   const activesList = prestations.filter((i) => i.statut === 'active');
   const actives = activesList.length;

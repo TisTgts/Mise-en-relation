@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Chip, Field } from './ui';
+import { Chip, Field, FieldLabel } from './ui';
 import { colors, spacing } from '../config/theme';
 
 export function missingRequiredPrecisions(fields, values) {
@@ -29,7 +29,7 @@ export default function BesoinPrecisionsFields({ fields, values, errors, onChang
       const options = current && !f.options.includes(current) ? [current, ...f.options] : f.options;
       return (
         <View key={f.key} style={styles.question}>
-          <Text style={styles.label}>{label}</Text>
+          <FieldLabel text={label} />
           {f.help ? <Text style={styles.help}>{f.help}</Text> : null}
           <View style={styles.chips}>
             {options.map((opt) => (
@@ -63,12 +63,6 @@ export default function BesoinPrecisionsFields({ fields, values, errors, onChang
 
 const styles = StyleSheet.create({
   question: { marginBottom: spacing.md },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.text,
-    marginBottom: spacing.xs,
-  },
   help: { fontSize: 12, color: colors.textMuted, marginBottom: spacing.xs },
   helpAfterField: { marginTop: -spacing.xs, marginBottom: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },

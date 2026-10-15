@@ -53,7 +53,7 @@ def _transactions_base_qs(user):
 
 class ServiceCategoryListView(generics.ListAPIView):
     """Vue pour lister les catégories de services"""
-    queryset = CategorieService.objects.filter(est_active=True)
+    queryset = CategorieService.objects.filter(est_active=True).prefetch_related('sous_categories', 'champs')
     serializer_class = CategorieServiceSerializer
     permission_classes = [permissions.AllowAny]  # Permet l'accès avec ou sans authentification
     filter_backends = [filters.SearchFilter]

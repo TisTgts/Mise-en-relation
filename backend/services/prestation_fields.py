@@ -1,11 +1,9 @@
-"""Questions posées au fournisseur selon la catégorie de sa prestation.
+"""Modèle par défaut des questions posées au fournisseur selon la catégorie.
 
-Remplacent les « caractéristiques » libres : les réponses sont stockées dans
-Prestation.caracteristiques et affichées au client avec leur libellé.
-Les types de prestation proposés sont les mêmes que les types de service des besoins
-(voir besoin_fields) pour que le matching retrouve les deux côtés.
+Comme besoin_fields : ne sert qu'à remplir la base, le super admin gère ensuite
+ces questions (ChampCategorie, cible « prestation »). Les réponses sont stockées dans
+Prestation.caracteristiques.
 """
-from .besoin_fields import _country_context, _localize
 from .taxonomy import normalize_text
 
 EXPERIENCE = {
@@ -145,33 +143,8 @@ PRESTATION_CATEGORY_FIELDS = {
 DEFAULT_FIELDS = [EXPERIENCE, DEPLACEMENT]
 
 
-def _raw_fields(category_name):
+def default_prestation_fields(category_name):
     return PRESTATION_CATEGORY_FIELDS.get(normalize_text(category_name), DEFAULT_FIELDS)
-
-
-def prestation_fields_for_category(category_name):
-    """Questions (exemples localisés) posées au fournisseur pour une catégorie."""
-    ctx = _country_context()
-    out = []
-    for field in _raw_fields(category_name):
-        item = dict(field)
-        item.setdefault("required", False)
-        for key in ("label", "placeholder", "help"):
-            if key in item:
-                item[key] = _localize(item[key], ctx)
-        out.append(item)
-    return out
-
-
-def prestation_label_for_key(category_name, key):
-    for field in _raw_fields(category_name):
-        if field["key"] == key:
-            return field["label"]
-    for fields in PRESTATION_CATEGORY_FIELDS.values():
-        for field in fields:
-            if field["key"] == key:
-                return field["label"]
-    return str(key).replace("_", " ").strip().capitalize()
 
 
 def format_caracteristique_value(value):

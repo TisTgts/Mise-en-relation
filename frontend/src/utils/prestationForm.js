@@ -29,14 +29,23 @@ export const cleanCaracteristiques = (values) =>
       .filter(([, v]) => v !== '' && v != null)
   );
 
-export function validatePrestation(formData, { minDescription = 20 } = {}) {
+export function validatePrestation(formData, { minDescription = 20, category = null } = {}) {
   const errors = {};
   const isDevis = formData.mode_tarification === 'devis';
   const min = formData.tarif_min === '' || formData.tarif_min == null ? null : parseFloat(formData.tarif_min);
   const max = formData.tarif_max === '' || formData.tarif_max == null ? null : parseFloat(formData.tarif_max);
+  const types = category?.types_service_suggeres || [];
+  const type = String(formData.type_prestation || '').trim();
 
   if (!formData.categorie) errors.categorie = 'Choisissez la catégorie de votre service.';
-  if (!String(formData.type_prestation || '').trim()) errors.type_prestation = 'Choisissez le type de service que vous proposez.';
+  if (!type || (types.length && !types.includes(type))) {
+    errors.type_prestation = 'Choisissez le type de service que vous proposez dans la liste.';
+  }
+  (category?.champs_prestation || []).forEach((field) => {
+    if (field.required && !String(formData.caracteristiques?.[field.key] ?? '').trim()) {
+      errors[field.key] = 'Réponse obligatoire.';
+    }
+  });
   if (!formData.intitule.trim()) errors.intitule = 'Donnez un titre à votre prestation.';
   const description = formData.description.trim();
   if (!description) {

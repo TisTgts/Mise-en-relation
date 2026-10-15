@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { API_BASE_URL, API_ENDPOINTS } from '../config/api';
 import { assertSecureApiUrl, isProductionBuild } from '../config/security';
+import { isOnline } from './connectivity';
 import {
   clearSession,
   getAccessToken,
@@ -56,10 +57,33 @@ apiClient.interceptors.request.use(async (config) => {
   return config;
 });
 
+// Seules les lectures sont rejouées : un POST répété pourrait créer un doublon.
+const READ_RETRY_DELAYS_MS = [800, 2000];
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function shouldRetryRead(error) {
+  const config = error.config;
+  if (!config || config.noRetry) return false;
+  if (String(config.method || 'get').toLowerCase() !== 'get') return false;
+  if ((config._readAttempt || 0) >= READ_RETRY_DELAYS_MS.length) return false;
+  if (!isOnline()) return false;
+  if (error.code === 'ECONNABORTED') return !config._readAttempt;
+  if (!error.response) return true;
+  return RETRYABLE_STATUSES.has(error.response.status);
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
+    if (shouldRetryRead(error)) {
+      const attempt = original._readAttempt || 0;
+      original._readAttempt = attempt + 1;
+      await wait(READ_RETRY_DELAYS_MS[attempt]);
+      return apiClient(original);
+    }
     if (!original || original.skipAuth || error.response?.status !== 401 || original._retry) {
       return Promise.reject(error);
     }

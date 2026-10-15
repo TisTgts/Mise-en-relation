@@ -1,7 +1,9 @@
-"""Questions spécifiques posées au client selon la catégorie du besoin.
+"""Modèle par défaut des types de service et des questions posées au client.
 
-Source unique pour le web et le mobile (exposée via les catégories).
-Les exemples utilisent le pays actif : {ville1}, {ville2}, {mobile_money}.
+Ces données ne servent qu'à remplir la base (migration, nouvelle catégorie au nom connu) :
+ensuite le super admin les gère (SousCategorieService, ChampCategorie) et la lecture
+passe par category_config.
+Les exemples peuvent utiliser le pays actif : {ville1}, {ville2}, {mobile_money}.
 """
 from .taxonomy import normalize_text
 
@@ -246,70 +248,6 @@ LEGACY_LABELS = {
 }
 
 
-def _config_for(category_name):
+def default_besoin_config(category_name):
+    """{"types_service": [...], "champs": [...]} pour un nom de catégorie connu, sinon None."""
     return BESOIN_CATEGORY_FIELDS.get(normalize_text(category_name))
-
-
-def _country_context():
-    try:
-        from transport_platform.country import get_country, get_primary_cities
-
-        cities = [c.get("name") for c in get_primary_cities() if c.get("name")]
-        payments = get_country().get("payment_methods") or []
-    except Exception:
-        cities, payments = [], []
-    mobile = [p for p in payments if p.lower() not in {"virement", "espèces", "especes"}]
-    return {
-        "ville1": cities[0] if cities else "la ville",
-        "ville2": cities[1] if len(cities) > 1 else "une autre ville",
-        "mobile_money": ", ".join(mobile) if mobile else "Mobile Money",
-    }
-
-
-def _localize(text, ctx):
-    if not text:
-        return text
-    try:
-        return text.format(**ctx)
-    except (KeyError, IndexError, ValueError):
-        return text
-
-
-def fields_for_category(category_name):
-    """Champs spécifiques (exemples localisés) pour une catégorie, [] si aucune config."""
-    config = _config_for(category_name)
-    if not config:
-        return []
-    ctx = _country_context()
-    out = []
-    for field in config["champs"]:
-        item = {k: v for k, v in field.items()}
-        item.setdefault("required", False)
-        for key in ("label", "placeholder", "help"):
-            if key in item:
-                item[key] = _localize(item[key], ctx)
-        out.append(item)
-    return out
-
-
-def service_types_for_category(category_name):
-    config = _config_for(category_name)
-    return list(config["types_service"]) if config else []
-
-
-def required_fields_for_besoin_category(category_name):
-    config = _config_for(category_name)
-    if not config:
-        return []
-    return [f["key"] for f in config["champs"] if f.get("required")]
-
-
-def label_for_key(category_name, key):
-    config = _config_for(category_name)
-    if config:
-        for field in config["champs"]:
-            if field["key"] == key:
-                return field["label"]
-    if key in LEGACY_LABELS:
-        return LEGACY_LABELS[key]
-    return str(key).replace("_", " ").strip().capitalize()

@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   Button,
   ErrorBanner,
+  InlineError,
   LoadingBlock,
   Screen,
   StatusBadge,
@@ -16,6 +17,7 @@ import { extractErrorMessage } from '../../services/authService';
 import { formatDate, formatMoney, pickTitle } from '../../utils/format';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { hapticLight } from '../../utils/haptics';
 
 const URGENCE_LABELS = {
@@ -64,12 +66,13 @@ export default function BesoinDetailScreen({ route, navigation }) {
     }
   }, [id]);
 
-  useFocusEffect(
-    useCallback(() => {
-      setLoading(true);
-      load();
-    }, [load])
-  );
+  const reload = useCallback(() => {
+    setLoading(true);
+    load();
+  }, [load]);
+
+  useFocusEffect(reload);
+  useRefreshOnReconnect(load);
 
   const onDelete = () => {
     Alert.alert('Supprimer', 'Confirmer la suppression de ce besoin ?', [
@@ -101,8 +104,8 @@ export default function BesoinDetailScreen({ route, navigation }) {
   if (!item) {
     return (
       <Screen style={{ padding: spacing.lg }}>
-        <ErrorBanner message={error || 'Besoin introuvable'} />
-        <Button title="Retour" onPress={() => navigation.goBack()} />
+        <InlineError message={error || 'Besoin introuvable'} onRetry={id ? reload : undefined} />
+        <Button title="Retour" variant="ghost" onPress={() => navigation.goBack()} />
       </Screen>
     );
   }

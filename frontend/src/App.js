@@ -428,6 +428,13 @@ function App() {
               </ProtectedPage>
             </SuperAdminRoute>
           } />
+          <Route path="/super-admin/categories" element={
+            <SuperAdminRoute>
+              <ProtectedPage>
+                <ManageCategories />
+              </ProtectedPage>
+            </SuperAdminRoute>
+          } />
           <Route path="/super-admin/sante" element={
             <SuperAdminRoute>
               <ProtectedPage>
