@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import BesoinPrecisionsFields, {
   cleanPrecisions,
@@ -10,16 +10,21 @@ import LocationPicker from '../../components/LocationPicker';
 import {
   Button,
   Chip,
+  DateField,
   ErrorBanner,
   Field,
+  FieldLabel,
+  InlineError,
   Subtitle,
   Title,
+  fromDateKey,
 } from '../../components/ui';
 import { useToast } from '../../contexts/ToastContext';
 import { colors, radii, spacing } from '../../config/theme';
 import { createBesoin, fetchCategories } from '../../services/dataService';
 import { extractErrorMessage, extractFieldErrors } from '../../services/authService';
 import { hapticLight } from '../../utils/haptics';
+import { besoinDatesErrors, besoinDatesPayload } from '../../utils/besoinForm';
 
 const STEPS = ['Catégorie', 'Précisions', 'Détails', 'Budget'];
 const STEP_PRECISIONS = 1;
@@ -33,6 +38,8 @@ const FIELD_STEP = {
   description: STEP_DETAILS,
   lieu_intervention: STEP_DETAILS,
   urgence: STEP_DETAILS,
+  date_souhaitee: STEP_DETAILS,
+  date_limite: STEP_DETAILS,
   budget: STEP_BUDGET,
   mode_budget: STEP_BUDGET,
 };
@@ -43,7 +50,11 @@ const URGENCE_LABELS = {
   urgente: 'Urgente',
 };
 
+const OTHER = '__autre__';
+
 const categoryName = (c) => c?.nom || c?.name || '';
+
+const formatDayLabel = (key) => fromDateKey(key)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) || '';
 
 export default function BesoinCreateScreen({ navigation }) {
   const { showToast } = useToast();
@@ -61,24 +72,39 @@ export default function BesoinCreateScreen({ navigation }) {
     mode_budget: 'sur_devis',
     budget: '',
     type_service: '',
+    date_souhaitee: '',
+    date_limite: '',
   });
+  const [typeChoice, setTypeChoice] = useState('');
+  const [categoriesError, setCategoriesError] = useState(null);
   const [exigences, setExigences] = useState({});
   const [location, setLocation] = useState({ ville: '', quartier: '', adresse: '', label: '' });
+
+  const [today] = useState(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
 
   const selectedCat = categories.find((c) => c.id === form.categorie);
   const specificFields = selectedCat?.champs_specifiques || [];
   const serviceTypes = selectedCat?.types_service_suggeres || [];
 
-  useEffect(() => {
+  const loadCategories = useCallback(() => {
+    setCategoriesError(null);
     fetchCategories()
       .then((list) => {
         setCategories(list);
         if (list[0]) {
-          setForm((f) => ({ ...f, categorie: list[0].id, type_service: '' }));
+          setForm((f) => (f.categorie ? f : { ...f, categorie: list[0].id, type_service: '' }));
         }
       })
-      .catch(() => setError(extractErrorMessage(null, 'Impossible de charger les catégories')));
+      .catch((e) => setCategoriesError(extractErrorMessage(e, 'Impossible de charger les catégories.')));
   }, []);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
 
   const set = (k, v) => {
     setForm((prev) => ({ ...prev, [k]: v }));
@@ -88,8 +114,15 @@ export default function BesoinCreateScreen({ navigation }) {
   const selectCategory = (c) => {
     if (c.id === form.categorie) return;
     setForm((f) => ({ ...f, categorie: c.id, type_service: '' }));
+    setTypeChoice('');
     setExigences({});
     setFieldErrors({});
+  };
+
+  const selectType = (t) => {
+    const next = typeChoice === t ? '' : t;
+    setTypeChoice(next);
+    set('type_service', next === OTHER ? '' : next);
   };
 
   const setExigence = (key, value) => {
@@ -104,7 +137,10 @@ export default function BesoinCreateScreen({ navigation }) {
 
   const errorsForStep = (s) => {
     let next = {};
-    if (s === 0 && !form.categorie) next.categorie = 'Choisissez une catégorie.';
+    if (s === 0) {
+      if (!form.categorie) next.categorie = 'Choisissez une catégorie.';
+      else if (!form.type_service.trim()) next.type_service = 'Choisissez le type de service dont vous avez besoin.';
+    }
     if (s === STEP_PRECISIONS) next = missingRequiredPrecisions(specificFields, exigences);
     if (s === STEP_DETAILS) {
       if (!form.intitule.trim()) next.intitule = 'L’intitulé est requis';
@@ -112,9 +148,10 @@ export default function BesoinCreateScreen({ navigation }) {
         next.description = 'Au moins 10 caractères';
       }
       if (!location.ville?.trim()) next.lieu = 'Choisissez une ville d’intervention';
+      Object.assign(next, besoinDatesErrors(form));
     }
-    if (s === STEP_BUDGET && form.mode_budget === 'budget_fixe' && !String(form.budget).trim()) {
-      next.budget = 'Indiquez un montant ou choisissez « Sur devis »';
+    if (s === STEP_BUDGET && form.mode_budget === 'budget_fixe' && !(Number(form.budget) > 0)) {
+      next.budget = 'Indiquez un montant supérieur à 0 ou choisissez « Sur devis »';
     }
     return next;
   };
@@ -124,7 +161,14 @@ export default function BesoinCreateScreen({ navigation }) {
     const next = errorsForStep(s);
     setFieldErrors(next);
     if (Object.keys(next).length > 0) {
-      setError(next.categorie || next.lieu || 'Complétez les champs marqués.');
+      setError(
+        next.categorie ||
+          next.type_service ||
+          next.lieu ||
+          next.date_souhaitee ||
+          next.date_limite ||
+          'Complétez les champs marqués en rouge.'
+      );
       return false;
     }
     return true;
@@ -161,15 +205,16 @@ export default function BesoinCreateScreen({ navigation }) {
         categorie: form.categorie,
         intitule: form.intitule.trim(),
         description: form.description.trim(),
-        type_service: form.type_service || categoryName(selectedCat) || 'Service',
+        type_service: form.type_service.trim(),
         exigences: cleanPrecisions(exigences),
         lieu_intervention: location.label?.trim() || form.lieu_intervention.trim() || 'À préciser',
         urgence: form.urgence,
         mode_budget: form.mode_budget,
         flexible: true,
+        ...besoinDatesPayload(form),
       };
       if (form.mode_budget === 'budget_fixe') {
-        payload.budget = form.budget || '0';
+        payload.budget = Number(form.budget);
       }
       const created = await createBesoin(payload);
       showToast('Besoin publié — lancez le matching.');
@@ -197,7 +242,8 @@ export default function BesoinCreateScreen({ navigation }) {
 
       {step === 0 ? (
         <View>
-          <Text style={styles.label}>Quelle catégorie correspond à votre besoin ?</Text>
+          <InlineError message={categoriesError} onRetry={loadCategories} />
+          <FieldLabel text="Quelle catégorie correspond à votre besoin ? *" style={styles.label} />
           <View style={styles.chips}>
             {categories.map((c) => (
               <Chip
@@ -208,27 +254,32 @@ export default function BesoinCreateScreen({ navigation }) {
               />
             ))}
           </View>
-          {serviceTypes.length > 0 ? (
+          {selectedCat ? (
             <>
-              <Text style={styles.label}>Plus précisément ?</Text>
+              <FieldLabel text="Quel service vous faut-il ? *" style={styles.label} />
               <View style={styles.chips}>
                 {serviceTypes.map((t) => (
-                  <Chip
-                    key={t}
-                    label={t}
-                    selected={form.type_service === t}
-                    onPress={() => set('type_service', form.type_service === t ? '' : t)}
-                  />
+                  <Chip key={t} label={t} selected={typeChoice === t} onPress={() => selectType(t)} />
                 ))}
+                <Chip
+                  label="Autre"
+                  selected={typeChoice === OTHER || serviceTypes.length === 0}
+                  onPress={() => selectType(OTHER)}
+                />
               </View>
+              {typeChoice === OTHER || serviceTypes.length === 0 ? (
+                <Field
+                  label="Précisez le service *"
+                  value={form.type_service}
+                  onChangeText={(v) => set('type_service', v)}
+                  error={fieldErrors.type_service}
+                  autoCapitalize="sentences"
+                  placeholder="Ex. Réparation de climatiseur"
+                />
+              ) : fieldErrors.type_service ? (
+                <Text style={styles.error}>{fieldErrors.type_service}</Text>
+              ) : null}
             </>
-          ) : selectedCat ? (
-            <View style={styles.hintCard}>
-              <Text style={styles.hintTitle}>{categoryName(selectedCat)}</Text>
-              <Text style={styles.hintText}>
-                Les professionnels de cette catégorie pourront vous matcher.
-              </Text>
-            </View>
           ) : null}
         </View>
       ) : null}
@@ -260,7 +311,7 @@ export default function BesoinCreateScreen({ navigation }) {
       {step === STEP_DETAILS ? (
         <View>
           <Field
-            label="Intitulé"
+            label="Intitulé *"
             value={form.intitule}
             onChangeText={(v) => set('intitule', v)}
             error={fieldErrors.intitule}
@@ -268,7 +319,7 @@ export default function BesoinCreateScreen({ navigation }) {
             placeholder="Ex. Réparation climatisation bureau"
           />
           <Field
-            label="Description"
+            label="Description *"
             value={form.description}
             onChangeText={(v) => set('description', v)}
             error={fieldErrors.description}
@@ -295,6 +346,20 @@ export default function BesoinCreateScreen({ navigation }) {
               />
             ))}
           </View>
+          <DateField
+            label="Pour quand ? *"
+            value={form.date_souhaitee}
+            onChange={(v) => set('date_souhaitee', v)}
+            error={fieldErrors.date_souhaitee}
+            minimumDate={today}
+          />
+          <DateField
+            label="Au plus tard le *"
+            value={form.date_limite}
+            onChange={(v) => set('date_limite', v)}
+            error={fieldErrors.date_limite}
+            minimumDate={fromDateKey(form.date_souhaitee) || today}
+          />
         </View>
       ) : null}
 
@@ -315,9 +380,9 @@ export default function BesoinCreateScreen({ navigation }) {
           </View>
           {form.mode_budget === 'budget_fixe' ? (
             <Field
-              label="Montant (FCFA)"
+              label="Montant (FCFA) *"
               value={form.budget}
-              onChangeText={(v) => set('budget', v)}
+              onChangeText={(v) => set('budget', v.replace(/[^0-9]/g, ''))}
               error={fieldErrors.budget}
               keyboardType="numeric"
               placeholder="Ex. 150000"
@@ -338,6 +403,12 @@ export default function BesoinCreateScreen({ navigation }) {
             <Text style={styles.summaryLine} numberOfLines={2}>
               {form.lieu_intervention || 'Lieu à préciser'} · Urgence {URGENCE_LABELS[form.urgence]}
             </Text>
+            {form.date_souhaitee ? (
+              <Text style={styles.summaryLine}>
+                Pour le {formatDayLabel(form.date_souhaitee)}
+                {form.date_limite ? `, au plus tard le ${formatDayLabel(form.date_limite)}` : ''}
+              </Text>
+            ) : null}
             {specificFields
               .filter((f) => exigences[f.key])
               .map((f) => (
@@ -378,6 +449,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   intro: { fontSize: 13, color: colors.textMuted, lineHeight: 18, marginBottom: spacing.md },
+  error: { fontSize: 12, color: colors.danger, marginTop: -spacing.xs, marginBottom: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md },
   hintCard: {
     backgroundColor: colors.primaryMuted,

@@ -5,11 +5,8 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { API_ENDPOINTS } from '../../../config/api';
 import Toast from '../../../components/Toast';
-import { getEmplacementExample } from '../../../pays';
+import EmplacementField, { normalizeEmplacement } from '../../../components/forms/EmplacementField';
 import { messageFromPayload } from '../../../utils/apiErrors';
-
-const EMPLACEMENT_EXAMPLE = getEmplacementExample();
-const EMPLACEMENT_EXAMPLE_JSON = JSON.stringify(EMPLACEMENT_EXAMPLE);
 
 const authHeadersJson = () => ({
   'Content-Type': 'application/json',
@@ -18,23 +15,6 @@ const authHeadersJson = () => ({
 
 const parseApiErrors = (data) =>
   messageFromPayload(data, 400, 'Enregistrement impossible. Vérifiez les champs puis réessayez.');
-
-const parseEmplacement = (raw) => {
-  try {
-    const parsed = JSON.parse(raw || '{}');
-    const lat = Number(parsed?.latitude);
-    const lng = Number(parsed?.longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-    return {
-      latitude: lat,
-      longitude: lng,
-      adresse: parsed?.adresse || '',
-      ville: parsed?.ville || '',
-    };
-  } catch {
-    return null;
-  }
-};
 
 const MonProfil = () => {
   const { user, deleteAccount, updateUser, loading: authLoading } = useAuth();
@@ -58,7 +38,7 @@ const MonProfil = () => {
     certifications: [],
     assurance_valide: false,
     disponibilites: '{}',
-    emplacement: '{}',
+    emplacement: {},
     tarif_horaire: '',
     abonnement_type: 'standard',
     abonnement_actif: true,
@@ -89,7 +69,7 @@ const MonProfil = () => {
       certifications: Array.isArray(profileData.certifications) ? profileData.certifications : [],
       assurance_valide: !!profileData.assurance_valide,
       disponibilites: JSON.stringify(profileData.disponibilites && typeof profileData.disponibilites === 'object' ? profileData.disponibilites : {}, null, 2),
-      emplacement: JSON.stringify(profileData.emplacement && typeof profileData.emplacement === 'object' ? profileData.emplacement : {}, null, 2),
+      emplacement: normalizeEmplacement(profileData.emplacement),
       tarif_horaire:
         profileData.tarif_horaire != null && profileData.tarif_horaire !== ''
           ? String(profileData.tarif_horaire)
@@ -170,7 +150,6 @@ const MonProfil = () => {
     setToast(null);
     try {
       let disponibilitesObj;
-      let emplacementObj;
       try {
         disponibilitesObj = JSON.parse(formData.disponibilites || '{}');
         if (disponibilitesObj === null || typeof disponibilitesObj !== 'object' || Array.isArray(disponibilitesObj)) {
@@ -181,20 +160,6 @@ const MonProfil = () => {
         setSaving(false);
         return;
       }
-      try {
-        emplacementObj = JSON.parse(formData.emplacement || '{}');
-        if (emplacementObj === null || typeof emplacementObj !== 'object' || Array.isArray(emplacementObj)) {
-          throw new Error();
-        }
-      } catch {
-        setToast({
-          message: `Emplacement : JSON objet invalide. Exemple: ${EMPLACEMENT_EXAMPLE_JSON}`,
-          type: 'error',
-        });
-        setSaving(false);
-        return;
-      }
-
       const meRes = await fetch(API_ENDPOINTS.USER.ME, {
         method: 'PATCH',
         headers: authHeadersJson(),
@@ -225,7 +190,7 @@ const MonProfil = () => {
           certifications: formData.certifications,
           assurance_valide: formData.assurance_valide,
           disponibilites: disponibilitesObj,
-          emplacement: emplacementObj,
+          emplacement: formData.emplacement,
           tarif_horaire: tarif,
         }),
       });
@@ -301,11 +266,6 @@ const MonProfil = () => {
       </div>
     );
   }
-
-  const emplacement = parseEmplacement(formData.emplacement);
-  const mapUrl = emplacement
-    ? `https://www.openstreetmap.org/export/embed.html?bbox=${emplacement.longitude - 0.02}%2C${emplacement.latitude - 0.02}%2C${emplacement.longitude + 0.02}%2C${emplacement.latitude + 0.02}&layer=mapnik&marker=${emplacement.latitude}%2C${emplacement.longitude}`
-    : null;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
@@ -647,37 +607,13 @@ const MonProfil = () => {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Emplacement (JSON objet)
-                  </label>
-                  <textarea
-                    name="emplacement"
+                  <h3 className="mb-3 text-sm font-semibold text-slate-900">Emplacement</h3>
+                  <EmplacementField
                     value={formData.emplacement}
-                    onChange={handleChange}
+                    onChange={(emplacement) => setFormData((prev) => ({ ...prev, emplacement }))}
                     disabled={!editing}
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md font-mono text-sm focus:ring-primary-500 focus:border-primary-500 disabled:bg-gray-100"
                   />
-                  <p className="mt-1 text-xs text-gray-500">
-                    Exemple: {EMPLACEMENT_EXAMPLE_JSON}
-                  </p>
                 </div>
-
-                {mapUrl && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Apercu carte (geolocalisation)
-                    </label>
-                    <div className="rounded-md overflow-hidden border border-gray-200">
-                      <iframe
-                        title="Carte emplacement fournisseur"
-                        src={mapUrl}
-                        className="w-full h-64"
-                        loading="lazy"
-                      />
-                    </div>
-                  </div>
-                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">

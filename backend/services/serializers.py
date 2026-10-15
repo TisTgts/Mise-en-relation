@@ -1,16 +1,26 @@
+from django.utils.text import slugify
 from rest_framework import serializers
-from .models import CategorieService, SousCategorieService, Prestation, Besoin, TransactionService, Message, Avis
-from .besoin_fields import (
-    fields_for_category,
-    label_for_key,
-    required_fields_for_besoin_category,
-    service_types_for_category,
+from .models import (
+    Avis,
+    Besoin,
+    CategorieService,
+    ChampCategorie,
+    Message,
+    Prestation,
+    SousCategorieService,
+    TransactionService,
 )
-from .prestation_fields import (
-    format_caracteristique_value,
-    prestation_fields_for_category,
-    prestation_label_for_key,
+from .category_config import (
+    BESOIN,
+    PRESTATION,
+    active_service_types,
+    fields_for,
+    find_service_type,
+    label_for,
+    required_keys,
+    service_type_names,
 )
+from .prestation_fields import format_caracteristique_value
 from .taxonomy import normalize_text, overlap_strength, tokenize
 
 
@@ -85,6 +95,15 @@ def _validate_prestation_dates_tarifs(attrs):
     return attrs
 
 
+def _missing_answers(categorie, cible, answers):
+    missing = []
+    for key in required_keys(categorie, cible):
+        value = answers.get(key)
+        if value is None or (isinstance(value, str) and not normalize_text(value)):
+            missing.append(key)
+    return missing
+
+
 def _validate_besoin_category_exigences(attrs):
     categorie = attrs.get("categorie")
     exigences = attrs.get("exigences")
@@ -96,25 +115,71 @@ def _validate_besoin_category_exigences(attrs):
     if not isinstance(exigences, dict):
         raise serializers.ValidationError({"exigences": "Le champ exigences doit être un objet JSON."})
 
-    required_fields = required_fields_for_besoin_category(getattr(categorie, "nom", ""))
-    missing = []
-    for field in required_fields:
-        value = exigences.get(field)
-        if value is None:
-            missing.append(field)
-            continue
-        if isinstance(value, str) and not normalize_text(value):
-            missing.append(field)
-
+    missing = _missing_answers(categorie, BESOIN, exigences)
     if missing:
         raise serializers.ValidationError(
             {
                 "exigences": (
                     "Merci de répondre à : "
-                    + ", ".join(label_for_key(getattr(categorie, "nom", ""), key) for key in missing)
+                    + ", ".join(label_for(categorie, BESOIN, key) for key in missing)
                 )
             }
         )
+    return attrs
+
+
+def _validate_prestation_category(attrs):
+    """Le type doit venir de la liste du super admin ; on rattache la sous-catégorie."""
+    categorie = attrs.get("categorie")
+    if categorie is None:
+        return attrs
+    caracteristiques = attrs.get("caracteristiques")
+    if caracteristiques is None:
+        caracteristiques = {}
+    if not isinstance(caracteristiques, dict):
+        raise serializers.ValidationError(
+            {"caracteristiques": "Les précisions doivent être un objet JSON."}
+        )
+
+    types = service_type_names(categorie)
+    if types:
+        match = find_service_type(categorie, attrs.get("type_prestation"))
+        if match is None:
+            raise serializers.ValidationError(
+                {
+                    "type_prestation": (
+                        "Choisissez un service dans la liste de la catégorie « "
+                        f"{categorie.nom} » : " + ", ".join(types) + "."
+                    )
+                }
+            )
+        attrs["type_prestation"] = match.nom
+        attrs["sous_categorie"] = match
+
+    missing = _missing_answers(categorie, PRESTATION, caracteristiques)
+    if missing:
+        raise serializers.ValidationError(
+            {
+                "caracteristiques": (
+                    "Merci de répondre à : "
+                    + ", ".join(label_for(categorie, PRESTATION, key) for key in missing)
+                )
+            }
+        )
+    return attrs
+
+
+def _link_besoin_service_type(attrs, categorie):
+    """Type choisi dans la liste → sous-catégorie liée (matching plus précis) ; « Autre » reste libre."""
+    if categorie is None or "type_service" not in attrs:
+        return attrs
+    match = find_service_type(categorie, attrs.get("type_service"))
+    if match is not None:
+        attrs["type_service"] = match.nom
+        attrs["sous_categorie"] = match
+    else:
+        sub = attrs.get("sous_categorie")
+        attrs["sous_categorie"] = sub if sub is not None and sub.categorie_id == categorie.id else None
     return attrs
 
 
@@ -136,19 +201,16 @@ class CategorieServiceSerializer(serializers.ModelSerializer):
     champs_prestation = serializers.SerializerMethodField()
 
     def get_sous_categories(self, obj):
-        return [
-            {"id": sc.id, "nom": sc.nom}
-            for sc in obj.sous_categories.filter(est_active=True).order_by("nom")
-        ]
+        return [{"id": sc.id, "nom": sc.nom} for sc in active_service_types(obj)]
 
     def get_champs_specifiques(self, obj):
-        return fields_for_category(obj.nom)
+        return fields_for(obj, BESOIN)
 
     def get_types_service_suggeres(self, obj):
-        return service_types_for_category(obj.nom)
+        return service_type_names(obj)
 
     def get_champs_prestation(self, obj):
-        return prestation_fields_for_category(obj.nom)
+        return fields_for(obj, PRESTATION)
 
     class Meta:
         model = CategorieService
@@ -158,14 +220,121 @@ class CategorieServiceSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at']
 
+    def validate_nom(self, value):
+        nom = (value or "").strip()
+        if not nom:
+            raise serializers.ValidationError("Le nom de la catégorie est obligatoire.")
+        doublons = CategorieService.objects.all()
+        if self.instance is not None:
+            doublons = doublons.exclude(pk=self.instance.pk)
+        if any(normalize_text(c.nom) == normalize_text(nom) for c in doublons.only("nom")):
+            raise serializers.ValidationError("Une catégorie porte déjà ce nom.")
+        return nom
+
 
 class SousCategorieServiceSerializer(serializers.ModelSerializer):
     categorie_nom = serializers.CharField(source='categorie.nom', read_only=True)
 
     class Meta:
         model = SousCategorieService
-        fields = ['id', 'categorie', 'categorie_nom', 'nom', 'description', 'est_active', 'created_at']
+        fields = ['id', 'categorie', 'categorie_nom', 'nom', 'description', 'est_active', 'ordre', 'created_at']
         read_only_fields = ['id', 'created_at']
+
+    def validate(self, attrs):
+        categorie = attrs.get("categorie", getattr(self.instance, "categorie", None))
+        nom = (attrs.get("nom", getattr(self.instance, "nom", "")) or "").strip()
+        if not nom:
+            raise serializers.ValidationError({"nom": "Le nom du type de service est obligatoire."})
+        if "nom" in attrs:
+            attrs["nom"] = nom
+        if categorie is not None:
+            autres = SousCategorieService.objects.filter(categorie=categorie)
+            if self.instance is not None:
+                autres = autres.exclude(pk=self.instance.pk)
+            if any(normalize_text(s.nom) == normalize_text(nom) for s in autres.only("nom")):
+                raise serializers.ValidationError({"nom": "Ce type de service existe déjà dans cette catégorie."})
+        return attrs
+
+
+class ChampCategorieSerializer(serializers.ModelSerializer):
+    """Précision éditée par le super admin. La clé technique est générée puis figée."""
+
+    class Meta:
+        model = ChampCategorie
+        fields = [
+            'id', 'categorie', 'cible', 'cle', 'libelle', 'type_champ', 'options',
+            'obligatoire', 'exemple', 'aide', 'ordre', 'est_active', 'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'cle', 'created_at', 'updated_at']
+
+    def validate_libelle(self, value):
+        libelle = (value or "").strip()
+        if not libelle:
+            raise serializers.ValidationError("Écrivez la question.")
+        return libelle
+
+    def validate_options(self, value):
+        if value in (None, ""):
+            return []
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Les choix doivent être une liste.")
+        cleaned, seen = [], set()
+        for option in value:
+            text = str(option or "").strip()
+            if text and normalize_text(text) not in seen:
+                seen.add(normalize_text(text))
+                cleaned.append(text[:120])
+        return cleaned
+
+    def validate(self, attrs):
+        type_champ = attrs.get("type_champ", getattr(self.instance, "type_champ", ChampCategorie.TYPE_TEXTE))
+        options = attrs.get("options", getattr(self.instance, "options", []))
+        if type_champ == ChampCategorie.TYPE_CHOIX and len(options or []) < 2:
+            raise serializers.ValidationError({"options": "Proposez au moins deux choix."})
+        if type_champ == ChampCategorie.TYPE_TEXTE and "options" not in attrs:
+            attrs["options"] = []
+        if self.instance is not None:
+            attrs.pop("categorie", None)
+            attrs.pop("cible", None)
+        return attrs
+
+    def create(self, validated_data):
+        categorie = validated_data["categorie"]
+        cible = validated_data["cible"]
+        base = slugify(validated_data["libelle"]).replace("-", "_")[:50] or "question"
+        cle, n = base, 2
+        while ChampCategorie.objects.filter(categorie=categorie, cible=cible, cle=cle).exists():
+            cle, n = f"{base}_{n}", n + 1
+        validated_data["cle"] = cle
+        if "ordre" not in validated_data:
+            last = (
+                ChampCategorie.objects.filter(categorie=categorie, cible=cible)
+                .order_by("-ordre")
+                .values_list("ordre", flat=True)
+                .first()
+            )
+            validated_data["ordre"] = (last or 0) + 1
+        return super().create(validated_data)
+
+
+class CategorieAdminSerializer(CategorieServiceSerializer):
+    """Vue complète pour l'écran super admin : types et précisions, y compris désactivés."""
+
+    types = serializers.SerializerMethodField()
+    champs = serializers.SerializerMethodField()
+    nb_besoins = serializers.IntegerField(read_only=True, required=False)
+    nb_prestations = serializers.IntegerField(read_only=True, required=False)
+
+    def get_types(self, obj):
+        subs = sorted(obj.sous_categories.all(), key=lambda s: (s.ordre, normalize_text(s.nom)))
+        return SousCategorieServiceSerializer(subs, many=True).data
+
+    def get_champs(self, obj):
+        champs = sorted(obj.champs.all(), key=lambda c: (c.cible, c.ordre, c.id))
+        return ChampCategorieSerializer(champs, many=True).data
+
+    class Meta(CategorieServiceSerializer.Meta):
+        fields = CategorieServiceSerializer.Meta.fields + ['types', 'champs', 'nb_besoins', 'nb_prestations']
 
 class PrestationSerializer(serializers.ModelSerializer):
     """Serializer pour les prestations de services"""
@@ -182,11 +351,10 @@ class PrestationSerializer(serializers.ModelSerializer):
 
     def get_caracteristiques_detail(self, obj):
         caracteristiques = obj.caracteristiques if isinstance(obj.caracteristiques, dict) else {}
-        category_name = getattr(obj.categorie, "nom", "")
         return [
             {
                 "key": key,
-                "label": prestation_label_for_key(category_name, key),
+                "label": label_for(obj.categorie, PRESTATION, key),
                 "value": format_caracteristique_value(value),
             }
             for key, value in caracteristiques.items()
@@ -218,6 +386,7 @@ class PrestationCreateSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         _validate_prestation_dates_tarifs(attrs)
+        _validate_prestation_category(attrs)
         return _validate_prestation_profile_coherence(self.context["request"].user, attrs)
     
     def create(self, validated_data):
@@ -270,6 +439,21 @@ class PrestationUpdateSerializer(serializers.ModelSerializer):
                 "type_prestation": attrs.get("type_prestation", instance.type_prestation if instance else ""),
             }
             _validate_prestation_profile_coherence(self.context["request"].user, merged)
+
+        # Comme pour les besoins : les prestations créées avant une évolution de la liste
+        # restent modifiables tant que la catégorie, le type et les précisions ne bougent pas.
+        if instance is None or any(
+            key in attrs for key in ("categorie", "type_prestation", "caracteristiques")
+        ):
+            merged = {
+                "categorie": attrs.get("categorie", getattr(instance, "categorie", None)),
+                "type_prestation": attrs.get("type_prestation", getattr(instance, "type_prestation", "")),
+                "caracteristiques": attrs.get("caracteristiques", getattr(instance, "caracteristiques", {})),
+            }
+            _validate_prestation_category(merged)
+            if "sous_categorie" in merged:
+                attrs["sous_categorie"] = merged["sous_categorie"]
+                attrs["type_prestation"] = merged["type_prestation"]
         return attrs
 
 class BesoinSerializer(serializers.ModelSerializer):
@@ -283,9 +467,8 @@ class BesoinSerializer(serializers.ModelSerializer):
 
     def get_exigences_detail(self, obj):
         exigences = obj.exigences if isinstance(obj.exigences, dict) else {}
-        category_name = getattr(obj.categorie, "nom", "")
         return [
-            {"key": key, "label": label_for_key(category_name, key), "value": value}
+            {"key": key, "label": label_for(obj.categorie, BESOIN, key), "value": value}
             for key, value in exigences.items()
             if value not in (None, "")
         ]
@@ -332,7 +515,7 @@ class BesoinUpdateSerializer(serializers.ModelSerializer):
         # N'imposer la cohérence budget/mode que si la tarification est modifiée.
         if any(key in attrs for key in ("mode_budget", "budget")):
             _validate_besoin_budget_mode(merged)
-        return attrs
+        return _link_besoin_service_type(attrs, merged["categorie"])
 
 class BesoinCreateSerializer(serializers.ModelSerializer):
     """Serializer pour la création de besoins"""
@@ -349,7 +532,7 @@ class BesoinCreateSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         _validate_besoin_category_exigences(attrs)
         _validate_besoin_budget_mode(attrs)
-        return attrs
+        return _link_besoin_service_type(attrs, attrs.get("categorie"))
     
     def create(self, validated_data):
         validated_data['client'] = self.context['request'].user

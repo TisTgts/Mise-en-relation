@@ -1,33 +1,44 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import BesoinPrecisionsFields, { cleanPrecisions } from '../../components/BesoinPrecisionsFields';
+import BesoinPrecisionsFields, { cleanPrecisions, missingRequiredPrecisions } from '../../components/BesoinPrecisionsFields';
 import CityChipsPicker from '../../components/CityChipsPicker';
 import FormScreen from '../../components/FormScreen';
 import {
   Button,
   Chip,
+  DateField,
   ErrorBanner,
   Field,
+  FieldLabel,
+  InlineError,
   LoadingBlock,
   Screen,
   Subtitle,
   Title,
+  fromDateKey,
+  toDateKey,
 } from '../../components/ui';
 import { useToast } from '../../contexts/ToastContext';
 import { colors, spacing } from '../../config/theme';
 import { fetchCategories, fetchPrestation, updatePrestation } from '../../services/dataService';
 import { extractErrorMessage, extractFieldErrors } from '../../services/authService';
+import {
+  TARIF_LABELS,
+  prestationDatesPayload,
+  prestationErrors,
+  prestationTarifPayload,
+} from '../../utils/prestationForm';
 
-const TARIF_LABELS = {
-  devis: 'Sur devis',
-  forfait: 'Prix par travail',
-  horaire: "À l'heure",
+const isoToDateKey = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : toDateKey(d);
 };
+
 const STATUT_LABELS = {
   active: 'Visible par les clients',
   inactive: 'En pause',
 };
-const OTHER = '__autre__';
 
 const categoryName = (c) => c?.nom || c?.name || '';
 
@@ -38,6 +49,7 @@ export default function PrestationEditScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [profileMismatch, setProfileMismatch] = useState(false);
   const [form, setForm] = useState({
@@ -48,6 +60,8 @@ export default function PrestationEditScreen({ route, navigation }) {
     mode_tarification: 'devis',
     tarif_min: '',
     tarif_max: '',
+    disponibilite_debut: '',
+    disponibilite_fin: '',
     statut: 'active',
   });
   const [typeChoice, setTypeChoice] = useState('');
@@ -58,17 +72,17 @@ export default function PrestationEditScreen({ route, navigation }) {
   const serviceTypes = selectedCat?.types_service_suggeres || [];
   const questions = selectedCat?.champs_prestation || [];
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
+  const load = useCallback(async (isCancelled = () => false) => {
       if (!id) {
-        setError('Prestation introuvable.');
+        setLoadError('Prestation introuvable.');
         setLoading(false);
         return;
       }
+      setLoading(true);
+      setLoadError(null);
       try {
         const [cats, presta] = await Promise.all([fetchCategories(), fetchPrestation(id)]);
-        if (cancelled) return;
+        if (isCancelled()) return;
         setCategories(cats);
         const catId = presta.categorie?.id ?? presta.categorie;
         const cat = cats.find((c) => c.id === catId);
@@ -76,7 +90,7 @@ export default function PrestationEditScreen({ route, navigation }) {
         const rawType = (presta.type_prestation || '').trim();
         const generic = !rawType || rawType === categoryName(cat) || rawType.toLowerCase() === 'service';
         const type = generic ? '' : rawType;
-        setTypeChoice(!type ? '' : types.includes(type) ? type : OTHER);
+        setTypeChoice(types.includes(type) ? type : '');
         setForm({
           categorie: catId,
           type_prestation: type,
@@ -85,21 +99,27 @@ export default function PrestationEditScreen({ route, navigation }) {
           mode_tarification: presta.mode_tarification || 'devis',
           tarif_min: presta.tarif_min != null ? String(Math.round(Number(presta.tarif_min))) : '',
           tarif_max: presta.tarif_max != null ? String(Math.round(Number(presta.tarif_max))) : '',
+          disponibilite_debut: isoToDateKey(presta.disponibilite_debut) || toDateKey(new Date()),
+          disponibilite_fin: isoToDateKey(presta.disponibilite_fin),
           statut: presta.statut || 'active',
         });
         const carac = presta.caracteristiques;
         setPrecisions(carac && typeof carac === 'object' && !Array.isArray(carac) ? carac : {});
         setZones(Array.isArray(presta.zones_intervention) ? presta.zones_intervention.filter(Boolean) : []);
       } catch (e) {
-        if (!cancelled) setError(extractErrorMessage(e, 'Impossible de charger cette prestation. Réessayez.'));
+        if (!isCancelled()) setLoadError(extractErrorMessage(e, 'Impossible de charger cette prestation.'));
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!isCancelled()) setLoading(false);
       }
-    })();
+  }, [id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    load(() => cancelled);
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [load]);
 
   const set = (k, v) => {
     setForm((prev) => ({ ...prev, [k]: v }));
@@ -116,30 +136,29 @@ export default function PrestationEditScreen({ route, navigation }) {
   const selectType = (t) => {
     const next = typeChoice === t ? '' : t;
     setTypeChoice(next);
-    set('type_prestation', next === OTHER ? '' : next);
+    set('type_prestation', next);
   };
 
-  const validate = () => {
-    const next = {};
-    if (!form.type_prestation.trim()) next.type_prestation = 'Choisissez le type de service que vous proposez.';
-    if (!form.intitule.trim()) next.intitule = 'Donnez un titre à votre prestation';
-    if (!form.description.trim()) next.description = 'Décrivez votre offre';
-    if (!zones.map((z) => z.trim()).filter(Boolean).length) next.zones_intervention = 'Choisissez au moins une ville.';
-    if (form.mode_tarification !== 'devis') {
-      const min = String(form.tarif_min).trim();
-      const max = String(form.tarif_max).trim();
-      if (!min && !max) next.tarif_min = 'Indiquez au moins un prix';
-      if (min && max && Number(min) > Number(max)) next.tarif_max = 'Doit être supérieur au prix minimum';
-    }
-    setFieldErrors(next);
-    return next;
+  const setPrecision = (key, value) => {
+    setPrecisions((prev) => ({ ...prev, [key]: value }));
+    if (fieldErrors[key]) setFieldErrors((prev) => ({ ...prev, [key]: null }));
   };
 
   const onSubmit = async () => {
     setError(null);
-    const next = validate();
+    const next = {
+      ...prestationErrors(form, zones, { minDescription: 1, types: serviceTypes }),
+      ...missingRequiredPrecisions(questions, precisions),
+    };
+    setFieldErrors(next);
     if (Object.keys(next).length) {
-      setError(next.type_prestation || next.zones_intervention || 'Complétez les champs marqués.');
+      setError(
+        next.categorie ||
+          next.type_prestation ||
+          next.zones_intervention ||
+          next.disponibilite_debut ||
+          'Complétez les champs marqués en rouge.'
+      );
       return;
     }
     setSaving(true);
@@ -151,9 +170,8 @@ export default function PrestationEditScreen({ route, navigation }) {
         type_prestation: form.type_prestation.trim(),
         caracteristiques: cleanPrecisions(precisions),
         zones_intervention: zones.map((z) => z.trim()).filter(Boolean),
-        mode_tarification: form.mode_tarification,
-        tarif_min: form.mode_tarification !== 'devis' ? form.tarif_min || null : null,
-        tarif_max: form.mode_tarification !== 'devis' ? form.tarif_max || null : null,
+        ...prestationDatesPayload(form),
+        ...prestationTarifPayload(form),
       };
       if (STATUT_LABELS[form.statut]) payload.statut = form.statut;
       await updatePrestation(id, payload);
@@ -177,6 +195,15 @@ export default function PrestationEditScreen({ route, navigation }) {
     );
   }
 
+  if (loadError) {
+    return (
+      <Screen style={styles.errorScreen}>
+        <InlineError message={loadError} onRetry={id ? () => load() : undefined} />
+        <Button title="Retour" variant="ghost" onPress={() => navigation.goBack()} />
+      </Screen>
+    );
+  }
+
   return (
     <FormScreen>
       <Title>Modifier la prestation</Title>
@@ -191,7 +218,7 @@ export default function PrestationEditScreen({ route, navigation }) {
         />
       ) : null}
 
-      <Text style={styles.label}>Catégorie</Text>
+      <FieldLabel text="Catégorie *" style={styles.label} />
       <View style={styles.chips}>
         {categories.map((c) => (
           <Chip
@@ -203,16 +230,15 @@ export default function PrestationEditScreen({ route, navigation }) {
         ))}
       </View>
 
-      <Text style={styles.label}>Quel service proposez-vous ? *</Text>
+      <FieldLabel text="Quel service proposez-vous ? *" style={styles.label} />
       <View style={styles.chips}>
         {serviceTypes.map((t) => (
           <Chip key={t} label={t} selected={typeChoice === t} onPress={() => selectType(t)} />
         ))}
-        <Chip label="Autre" selected={typeChoice === OTHER || serviceTypes.length === 0} onPress={() => selectType(OTHER)} />
       </View>
-      {typeChoice === OTHER || serviceTypes.length === 0 ? (
+      {serviceTypes.length === 0 ? (
         <Field
-          label="Précisez votre service"
+          label="Précisez votre service *"
           value={form.type_prestation}
           onChangeText={(v) => set('type_prestation', v)}
           error={fieldErrors.type_prestation}
@@ -221,6 +247,10 @@ export default function PrestationEditScreen({ route, navigation }) {
         />
       ) : fieldErrors.type_prestation ? (
         <Text style={styles.error}>{fieldErrors.type_prestation}</Text>
+      ) : form.type_prestation && !serviceTypes.includes(form.type_prestation) ? (
+        <Text style={styles.warning}>
+          Votre type actuel « {form.type_prestation} » n’est plus proposé : choisissez-en un dans la liste.
+        </Text>
       ) : null}
 
       <Field
@@ -241,18 +271,36 @@ export default function PrestationEditScreen({ route, navigation }) {
 
       {questions.length > 0 ? (
         <>
-          <Text style={styles.sectionTitle}>Quelques précisions (facultatif)</Text>
+          <Text style={styles.sectionTitle}>
+            Quelques précisions{questions.some((q) => q.required) ? '' : ' (facultatif)'}
+          </Text>
           <BesoinPrecisionsFields
             fields={questions}
             values={precisions}
             errors={fieldErrors}
-            onChange={(key, value) => setPrecisions((prev) => ({ ...prev, [key]: value }))}
+            onChange={setPrecision}
           />
         </>
       ) : null}
 
       <CityChipsPicker label="Dans quelles villes intervenez-vous ? *" selected={zones} onChange={setZones} />
       {fieldErrors.zones_intervention ? <Text style={styles.error}>{fieldErrors.zones_intervention}</Text> : null}
+
+      <DateField
+        label="Disponible à partir du *"
+        value={form.disponibilite_debut}
+        onChange={(v) => set('disponibilite_debut', v)}
+        error={fieldErrors.disponibilite_debut}
+      />
+      <DateField
+        label="Jusqu’au (facultatif)"
+        value={form.disponibilite_fin}
+        onChange={(v) => set('disponibilite_fin', v)}
+        error={fieldErrors.disponibilite_fin}
+        minimumDate={fromDateKey(form.disponibilite_debut) || undefined}
+        placeholder="Sans limite"
+        clearLabel="Retirer la date de fin"
+      />
 
       <Text style={styles.label}>Comment fixez-vous votre prix ?</Text>
       <View style={styles.chips}>
@@ -305,5 +353,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 4 },
   sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: spacing.sm, marginBottom: spacing.xs },
   error: { fontSize: 12, color: colors.danger, marginTop: -spacing.xs, marginBottom: spacing.sm },
+  warning: { fontSize: 12, color: colors.warning, marginTop: -spacing.xs, marginBottom: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md },
+  errorScreen: { padding: spacing.lg },
 });

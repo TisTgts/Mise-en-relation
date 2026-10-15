@@ -9,6 +9,14 @@ import {
   messageFromPayload,
 } from '../utils/apiErrors';
 
+// Écrit la session avant le dispatch : les pages ouvertes juste après la connexion
+// lisent le jeton dans localStorage dès leur premier rendu.
+const persistSession = ({ access, refresh, typeUtilisateur }) => {
+  localStorage.setItem('access_token', access);
+  localStorage.setItem('refresh_token', refresh || '');
+  localStorage.setItem('type_utilisateur', typeUtilisateur || '');
+};
+
 const readJson = async (response) => {
   try {
     return await response.json();
@@ -241,7 +249,11 @@ export const AuthProvider = ({ children }) => {
       const data = await readJson(response);
 
       if (response.ok && data) {
-        console.log('AuthContext.login - Login successful, dispatching success');
+        persistSession({
+          access: data.access,
+          refresh: data.refresh,
+          typeUtilisateur: data.user?.type_utilisateur,
+        });
         dispatch({
           type: AUTH_ACTIONS.LOGIN_SUCCESS,
           payload: {
@@ -289,6 +301,11 @@ export const AuthProvider = ({ children }) => {
       if (response.ok && data) {
         // L'API renvoie les mêmes champs que la connexion : on connecte l'utilisateur
         // pour permettre la suite du parcours (ex. inscription fournisseur en plusieurs étapes).
+        persistSession({
+          access: data.access,
+          refresh: data.refresh,
+          typeUtilisateur: data.user?.type_utilisateur,
+        });
         dispatch({
           type: AUTH_ACTIONS.LOGIN_SUCCESS,
           payload: {

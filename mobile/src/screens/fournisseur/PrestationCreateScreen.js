@@ -1,17 +1,35 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import BesoinPrecisionsFields, { cleanPrecisions } from '../../components/BesoinPrecisionsFields';
+import BesoinPrecisionsFields, { cleanPrecisions, missingRequiredPrecisions } from '../../components/BesoinPrecisionsFields';
 import FormScreen from '../../components/FormScreen';
 import FormStepper from '../../components/FormStepper';
 import CityChipsPicker from '../../components/CityChipsPicker';
-import { Button, Chip, ErrorBanner, Field, Subtitle, Title } from '../../components/ui';
+import {
+  Button,
+  Chip,
+  DateField,
+  ErrorBanner,
+  Field,
+  FieldLabel,
+  InlineError,
+  Subtitle,
+  Title,
+  fromDateKey,
+  toDateKey,
+} from '../../components/ui';
 import { useToast } from '../../contexts/ToastContext';
 import { colors, radii, spacing } from '../../config/theme';
 import { createPrestation, fetchCategories } from '../../services/dataService';
 import { extractErrorMessage, extractFieldErrors } from '../../services/authService';
 import { hapticLight } from '../../utils/haptics';
+import {
+  TARIF_LABELS,
+  prestationDatesPayload,
+  prestationErrors,
+  prestationTarifPayload,
+} from '../../utils/prestationForm';
 
-const STEPS = ['Service', 'Offre', 'Zones', 'Prix'];
+const STEPS = ['Service', 'Offre', 'Où et quand', 'Prix'];
 const STEP_OFFRE = 1;
 const STEP_ZONES = 2;
 const STEP_PRIX = 3;
@@ -28,14 +46,15 @@ const FIELD_STEP = {
   tarif_min: STEP_PRIX,
   tarif_max: STEP_PRIX,
 };
-const TARIF_LABELS = {
-  devis: 'Sur devis',
-  forfait: 'Prix par travail',
-  horaire: "À l'heure",
-};
-const OTHER = '__autre__';
-
+const STEP_FIELDS = [
+  ['categorie', 'type_prestation'],
+  ['intitule', 'description'],
+  ['zones_intervention', 'disponibilite_debut', 'disponibilite_fin'],
+  ['tarif_min', 'tarif_max'],
+];
 const categoryName = (c) => c?.nom || c?.name || '';
+
+const formatDayLabel = (key) => fromDateKey(key)?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) || '';
 
 export default function PrestationCreateScreen({ navigation }) {
   const { showToast } = useToast();
@@ -53,7 +72,10 @@ export default function PrestationCreateScreen({ navigation }) {
     mode_tarification: 'devis',
     tarif_min: '',
     tarif_max: '',
+    disponibilite_debut: toDateKey(new Date()),
+    disponibilite_fin: '',
   });
+  const [categoriesError, setCategoriesError] = useState(null);
   const [typeChoice, setTypeChoice] = useState('');
   const [precisions, setPrecisions] = useState({});
   const [zones, setZones] = useState([]);
@@ -62,11 +84,16 @@ export default function PrestationCreateScreen({ navigation }) {
   const serviceTypes = selectedCat?.types_service_suggeres || [];
   const questions = selectedCat?.champs_prestation || [];
 
-  useEffect(() => {
+  const loadCategories = useCallback(() => {
+    setCategoriesError(null);
     fetchCategories()
       .then(setCategories)
-      .catch(() => setError(extractErrorMessage(null, 'Impossible de charger les catégories. Réessayez.')));
+      .catch((e) => setCategoriesError(extractErrorMessage(e, 'Impossible de charger les catégories.')));
   }, []);
+
+  useEffect(() => {
+    loadCategories();
+  }, [loadCategories]);
 
   const set = (k, v) => {
     setForm((p) => ({ ...p, [k]: v }));
@@ -85,33 +112,20 @@ export default function PrestationCreateScreen({ navigation }) {
   const selectType = (t) => {
     const next = typeChoice === t ? '' : t;
     setTypeChoice(next);
-    set('type_prestation', next === OTHER ? '' : next);
+    set('type_prestation', next);
   };
 
   const setPrecision = (key, value) => {
     setPrecisions((prev) => ({ ...prev, [key]: value }));
+    if (fieldErrors[key]) setFieldErrors((prev) => ({ ...prev, [key]: null }));
   };
 
   const errorsForStep = (s) => {
-    const next = {};
-    if (s === 0) {
-      if (!form.categorie) next.categorie = 'Choisissez une catégorie.';
-      else if (!form.type_prestation.trim()) next.type_prestation = 'Choisissez le type de service que vous proposez.';
-    }
-    if (s === STEP_OFFRE) {
-      if (!form.intitule.trim()) next.intitule = 'Donnez un titre à votre prestation';
-      if (form.description.trim().length < 20) next.description = 'Décrivez votre offre en quelques phrases (20 caractères minimum)';
-    }
-    if (s === STEP_ZONES && zones.map((z) => z.trim()).filter(Boolean).length === 0) {
-      next.zones_intervention = 'Choisissez au moins une ville où vous intervenez.';
-    }
-    if (s === STEP_PRIX && form.mode_tarification !== 'devis') {
-      const min = String(form.tarif_min).trim();
-      const max = String(form.tarif_max).trim();
-      if (!min && !max) next.tarif_min = 'Indiquez au moins un prix';
-      if (min && max && Number(min) > Number(max)) next.tarif_max = 'Doit être supérieur au prix minimum';
-    }
-    return next;
+    const all = prestationErrors(form, zones, { types: serviceTypes });
+    if (s === 0 && all.categorie) return { categorie: all.categorie };
+    const errors = Object.fromEntries(STEP_FIELDS[s].filter((k) => all[k]).map((k) => [k, all[k]]));
+    if (s === STEP_OFFRE) Object.assign(errors, missingRequiredPrecisions(questions, precisions));
+    return errors;
   };
 
   const validateStep = (s = step) => {
@@ -119,7 +133,13 @@ export default function PrestationCreateScreen({ navigation }) {
     const next = errorsForStep(s);
     setFieldErrors(next);
     if (Object.keys(next).length > 0) {
-      setError(next.categorie || next.type_prestation || next.zones_intervention || 'Complétez les champs marqués.');
+      setError(
+        next.categorie ||
+          next.type_prestation ||
+          next.zones_intervention ||
+          next.disponibilite_debut ||
+          'Complétez les champs marqués en rouge.'
+      );
       return false;
     }
     return true;
@@ -159,14 +179,9 @@ export default function PrestationCreateScreen({ navigation }) {
         type_prestation: form.type_prestation.trim(),
         caracteristiques: cleanPrecisions(precisions),
         zones_intervention: zones.map((z) => z.trim()).filter(Boolean),
-        disponibilite_debut: new Date().toISOString(),
-        disponibilite_fin: null,
-        mode_tarification: form.mode_tarification,
+        ...prestationDatesPayload(form),
+        ...prestationTarifPayload(form),
       };
-      if (form.mode_tarification !== 'devis') {
-        payload.tarif_min = form.tarif_min || null;
-        payload.tarif_max = form.tarif_max || null;
-      }
       const created = await createPrestation(payload);
       showToast('Prestation publiée : elle sera proposée aux clients correspondants.');
       if (created?.id) navigation.replace('PrestationDetail', { id: created.id });
@@ -202,7 +217,8 @@ export default function PrestationCreateScreen({ navigation }) {
 
       {step === 0 ? (
         <View>
-          <Text style={styles.label}>Dans quelle catégorie proposez-vous ?</Text>
+          <InlineError message={categoriesError} onRetry={loadCategories} />
+          <FieldLabel text="Dans quelle catégorie proposez-vous ? *" style={styles.label} />
           <View style={styles.chips}>
             {categories.map((c) => (
               <Chip
@@ -215,7 +231,7 @@ export default function PrestationCreateScreen({ navigation }) {
           </View>
           {selectedCat ? (
             <>
-              <Text style={styles.label}>Quel service proposez-vous ? *</Text>
+              <FieldLabel text="Quel service proposez-vous ? *" style={styles.label} />
               <Text style={styles.help}>
                 Ce sont les mêmes types que ceux choisis par les clients : c’est ce qui permet de vous proposer leurs besoins.
               </Text>
@@ -223,11 +239,10 @@ export default function PrestationCreateScreen({ navigation }) {
                 {serviceTypes.map((t) => (
                   <Chip key={t} label={t} selected={typeChoice === t} onPress={() => selectType(t)} />
                 ))}
-                <Chip label="Autre" selected={typeChoice === OTHER || serviceTypes.length === 0} onPress={() => selectType(OTHER)} />
               </View>
-              {typeChoice === OTHER || serviceTypes.length === 0 ? (
+              {serviceTypes.length === 0 ? (
                 <Field
-                  label="Précisez votre service"
+                  label="Précisez votre service *"
                   value={form.type_prestation}
                   onChangeText={(v) => set('type_prestation', v)}
                   error={fieldErrors.type_prestation}
@@ -263,7 +278,9 @@ export default function PrestationCreateScreen({ navigation }) {
           />
           {questions.length > 0 ? (
             <>
-              <Text style={styles.sectionTitle}>Quelques précisions (facultatif)</Text>
+              <Text style={styles.sectionTitle}>
+                Quelques précisions{questions.some((q) => q.required) ? '' : ' (facultatif)'}
+              </Text>
               <Text style={styles.help}>
                 Les clients choisissent plus facilement un prestataire qui donne ces détails.
               </Text>
@@ -284,11 +301,24 @@ export default function PrestationCreateScreen({ navigation }) {
           {fieldErrors.zones_intervention ? (
             <Text style={styles.error}>{fieldErrors.zones_intervention}</Text>
           ) : null}
-          <View style={styles.hintCard}>
-            <Text style={styles.hintText}>
-              Votre prestation est disponible dès aujourd’hui, sans date de fin. Vous pourrez la mettre en pause à tout moment.
-            </Text>
-          </View>
+          <DateField
+            label="Disponible à partir du *"
+            value={form.disponibilite_debut}
+            onChange={(v) => set('disponibilite_debut', v)}
+            error={fieldErrors.disponibilite_debut}
+          />
+          <DateField
+            label="Jusqu’au (facultatif)"
+            value={form.disponibilite_fin}
+            onChange={(v) => set('disponibilite_fin', v)}
+            error={fieldErrors.disponibilite_fin}
+            minimumDate={fromDateKey(form.disponibilite_debut) || undefined}
+            placeholder="Sans limite"
+            clearLabel="Retirer la date de fin"
+          />
+          <Text style={styles.help}>
+            Sans date de fin, votre prestation reste proposée aux clients. Vous pourrez la mettre en pause à tout moment.
+          </Text>
         </View>
       ) : null}
 
@@ -341,6 +371,12 @@ export default function PrestationCreateScreen({ navigation }) {
             <Text style={styles.summaryLine}>
               {TARIF_LABELS[form.mode_tarification]}
               {zones.length ? ` · ${zones.join(', ')}` : ''}
+            </Text>
+            <Text style={styles.summaryLine}>
+              {formatDayLabel(form.disponibilite_debut)
+                ? `Disponible dès le ${formatDayLabel(form.disponibilite_debut)}`
+                : 'Date de début à choisir'}
+              {form.disponibilite_fin ? ` jusqu’au ${formatDayLabel(form.disponibilite_fin)}` : ', sans limite'}
             </Text>
           </View>
         </View>

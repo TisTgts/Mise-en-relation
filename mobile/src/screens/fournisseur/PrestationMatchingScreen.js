@@ -13,6 +13,7 @@ import {
 } from '../../components/ui';
 import { colors, radii, shadows, spacing } from '../../config/theme';
 import { useToast } from '../../contexts/ToastContext';
+import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { fetchPrestation, fetchTransactions, findMatchesForPrestation } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
 import { formatMoney, pickTitle } from '../../utils/format';
@@ -126,6 +127,12 @@ export default function PrestationMatchingScreen({ route, navigation }) {
       run();
     }, [loadPrestation, run])
   );
+
+  useRefreshOnReconnect(() => {
+    if (ran) return;
+    loadPrestation();
+    run();
+  });
 
   const onContact = async (match) => {
     const besoinId = match.besoin_id || match.besoin?.id;

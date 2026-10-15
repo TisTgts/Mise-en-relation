@@ -5,11 +5,8 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { API_ENDPOINTS } from '../../../config/api';
 import Toast from '../../../components/Toast';
-import { getEmplacementExample } from '../../../pays';
+import EmplacementField, { normalizeEmplacement } from '../../../components/forms/EmplacementField';
 import { messageFromPayload } from '../../../utils/apiErrors';
-
-const EMPLACEMENT_EXAMPLE = getEmplacementExample();
-const EMPLACEMENT_EXAMPLE_JSON = JSON.stringify(EMPLACEMENT_EXAMPLE);
 
 const authHeadersJson = () => ({
   'Content-Type': 'application/json',
@@ -26,23 +23,6 @@ const FREQUENCE_CHOICES = [
 
 const parseApiErrors = (data) =>
   messageFromPayload(data, 400, 'Enregistrement impossible. Vérifiez les champs puis réessayez.');
-
-const parseEmplacement = (raw) => {
-  try {
-    const parsed = JSON.parse(raw || '{}');
-    const lat = Number(parsed?.latitude);
-    const lng = Number(parsed?.longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-    return {
-      latitude: lat,
-      longitude: lng,
-      adresse: parsed?.adresse || '',
-      ville: parsed?.ville || '',
-    };
-  } catch {
-    return null;
-  }
-};
 
 const MonProfil = () => {
   const { user, logout, deleteAccount, updateUser, loading: authLoading } = useAuth();
@@ -75,7 +55,7 @@ const MonProfil = () => {
     frequence_besoins: '',
     contact_principal: '',
     mode_paiement_preferes: [],
-    emplacement: '{}',
+    emplacement: {},
   });
 
   const applyProfilePayload = useCallback((data) => {
@@ -97,7 +77,7 @@ const MonProfil = () => {
       frequence_besoins: data.frequence_besoins || '',
       contact_principal: data.contact_principal || '',
       mode_paiement_preferes: Array.isArray(data.mode_paiement_preferes) ? data.mode_paiement_preferes : [],
-      emplacement: JSON.stringify(data.emplacement && typeof data.emplacement === 'object' ? data.emplacement : {}, null, 2),
+      emplacement: normalizeEmplacement(data.emplacement),
     });
   }, []);
 
@@ -217,17 +197,8 @@ const MonProfil = () => {
         frequence_besoins: profileForm.frequence_besoins,
         contact_principal: profileForm.contact_principal,
         mode_paiement_preferes: profileForm.mode_paiement_preferes,
-        emplacement: {},
+        emplacement: profileForm.emplacement,
       };
-      try {
-        const emplacementObj = JSON.parse(profileForm.emplacement || '{}');
-        if (emplacementObj === null || typeof emplacementObj !== 'object' || Array.isArray(emplacementObj)) {
-          throw new Error();
-        }
-        body.emplacement = emplacementObj;
-      } catch {
-        throw new Error(`Emplacement : JSON objet invalide. Exemple: ${EMPLACEMENT_EXAMPLE_JSON}`);
-      }
       const response = await fetch(API_ENDPOINTS.USER.PROFILE, {
         method: 'PATCH',
         headers: authHeadersJson(),
@@ -322,11 +293,6 @@ const MonProfil = () => {
       </div>
     );
   }
-
-  const emplacement = parseEmplacement(profileForm.emplacement);
-  const mapUrl = emplacement
-    ? `https://www.openstreetmap.org/export/embed.html?bbox=${emplacement.longitude - 0.02}%2C${emplacement.latitude - 0.02}%2C${emplacement.longitude + 0.02}%2C${emplacement.latitude + 0.02}&layer=mapnik&marker=${emplacement.latitude}%2C${emplacement.longitude}`
-    : null;
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
@@ -533,32 +499,12 @@ const MonProfil = () => {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-slate-700">Emplacement (JSON objet)</label>
-              <textarea
-                name="emplacement"
+              <h3 className="mb-3 text-sm font-semibold text-slate-900">Emplacement</h3>
+              <EmplacementField
                 value={profileForm.emplacement}
-                onChange={handleProfileChange}
-                rows={4}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                onChange={(emplacement) => setProfileForm((prev) => ({ ...prev, emplacement }))}
               />
-              <p className="mt-1 text-xs text-slate-500">
-                Exemple: {EMPLACEMENT_EXAMPLE_JSON}
-              </p>
             </div>
-
-            {mapUrl && (
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">Aperçu carte (géolocalisation)</label>
-                <div className="overflow-hidden rounded-lg border border-slate-200">
-                  <iframe
-                    title="Carte emplacement client"
-                    src={mapUrl}
-                    className="w-full h-64"
-                    loading="lazy"
-                  />
-                </div>
-              </div>
-            )}
 
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">Types de services recherchés</label>

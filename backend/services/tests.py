@@ -9,13 +9,35 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from accounts.models import ProfileClient, ProfileFournisseur
-from services.besoin_fields import (
-    fields_for_category,
-    required_fields_for_besoin_category,
-    service_types_for_category,
+from services.category_config import BESOIN, PRESTATION, fields_for, required_keys, service_type_names
+from services.models import (
+    Besoin,
+    CategorieService,
+    ChampCategorie,
+    Prestation,
+    SousCategorieService,
+    TransactionService,
 )
-from services.models import Besoin, CategorieService, Prestation, TransactionService
-from services.prestation_fields import prestation_fields_for_category
+
+
+def _cat(nom):
+    return CategorieService.objects.get(nom=nom)
+
+
+def fields_for_category(nom):
+    return fields_for(_cat(nom), BESOIN)
+
+
+def required_fields_for_besoin_category(nom):
+    return required_keys(_cat(nom), BESOIN)
+
+
+def service_types_for_category(nom):
+    return service_type_names(_cat(nom))
+
+
+def prestation_fields_for_category(nom):
+    return fields_for(_cat(nom), PRESTATION)
 
 
 User = get_user_model()
@@ -841,3 +863,192 @@ class AdminPremiumTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         profile = ProfileClient.objects.get(user=self.client_user)
         self.assertFalse(profile.can_self_launch_matching())
+
+
+class CategoriesSuperAdminTests(TestCase):
+    """Le super admin définit catégories, types et précisions ; clients et fournisseurs les utilisent."""
+
+    def setUp(self):
+        self.now = timezone.now()
+        self.api = APIClient()
+        self.super_admin = User.objects.create_user(
+            username="super_cat", email="super_cat@example.com", password="TestPass123!!",
+            type_utilisateur="super_admin",
+        )
+        self.admin = User.objects.create_user(
+            username="admin_cat", email="admin_cat@example.com", password="TestPass123!!",
+            type_utilisateur="administrateur",
+        )
+        self.client_user = User.objects.create_user(
+            username="client_cat2", email="client_cat2@example.com", password="TestPass123!!",
+            type_utilisateur="client",
+        )
+        self.fournisseur = User.objects.create_user(
+            username="fourn_cat2", email="fourn_cat2@example.com", password="TestPass123!!",
+            type_utilisateur="fournisseur",
+        )
+        ProfileFournisseur.objects.update_or_create(
+            user=self.fournisseur,
+            defaults={"types_services_offerts": ["Élevage de volaille"], "zones_couverture": ["Lomé"]},
+        )
+
+    def _creer_categorie_agriculture(self):
+        self.api.force_authenticate(user=self.super_admin)
+        response = self.api.post(reverse("admin-categories"), {"nom": "Agriculture"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        cat_id = response.data["id"]
+        for nom in ("Élevage de volaille", "Labour"):
+            r = self.api.post(reverse("admin-subcategories"), {"categorie": cat_id, "nom": nom}, format="json")
+            self.assertEqual(r.status_code, status.HTTP_201_CREATED, r.data)
+        r = self.api.post(
+            reverse("admin-champs"),
+            {
+                "categorie": cat_id, "cible": "besoin", "libelle": "Combien d'animaux ?",
+                "type_champ": "text", "obligatoire": True, "exemple": "Ex. 200 poulets",
+            },
+            format="json",
+        )
+        self.assertEqual(r.status_code, status.HTTP_201_CREATED, r.data)
+        self.assertEqual(r.data["cle"], "combien_danimaux")
+        r = self.api.post(
+            reverse("admin-champs"),
+            {
+                "categorie": cat_id, "cible": "prestation", "libelle": "Avez-vous un vétérinaire ?",
+                "type_champ": "select", "options": ["Oui", "Non", " oui "], "obligatoire": True,
+            },
+            format="json",
+        )
+        self.assertEqual(r.status_code, status.HTTP_201_CREATED, r.data)
+        self.assertEqual(r.data["options"], ["Oui", "Non"])
+        self.api.force_authenticate(user=None)
+        return cat_id
+
+    def _prestation(self, cat_id, type_prestation, caracteristiques):
+        return {
+            "categorie": cat_id, "intitule": "Élevage", "description": "Élevage de poulets",
+            "type_prestation": type_prestation, "caracteristiques": caracteristiques,
+            "zones_intervention": ["Lomé"], "disponibilite_debut": self.now.isoformat(),
+            "mode_tarification": "devis",
+        }
+
+    def _besoin(self, cat_id, type_service, exigences):
+        return {
+            "categorie": cat_id, "intitule": "Poulets", "description": "Besoin d'un éleveur",
+            "type_service": type_service, "exigences": exigences, "lieu_intervention": "Lomé",
+            "date_souhaitee": self.now.isoformat(), "date_limite": (self.now + timedelta(days=5)).isoformat(),
+            "mode_budget": "sur_devis",
+        }
+
+    def test_nouvelle_categorie_visible_par_clients_et_fournisseurs(self):
+        cat_id = self._creer_categorie_agriculture()
+        response = self.api.get(reverse("category-list"))
+        data = response.data.get("results", response.data) if isinstance(response.data, dict) else response.data
+        agriculture = next(c for c in data if c["id"] == cat_id)
+        self.assertEqual(agriculture["types_service_suggeres"], ["Élevage de volaille", "Labour"])
+        self.assertEqual(agriculture["champs_specifiques"][0]["label"], "Combien d'animaux ?")
+        self.assertTrue(agriculture["champs_specifiques"][0]["required"])
+        prestation_keys = [c["key"] for c in agriculture["champs_prestation"]]
+        # Questions fournisseur génériques ajoutées à la création + celle du super admin.
+        self.assertIn("experience", prestation_keys)
+        self.assertIn("avez_vous_un_veterinaire", prestation_keys)
+
+    def test_admin_lit_mais_ne_modifie_pas(self):
+        cat_id = self._creer_categorie_agriculture()
+        self.api.force_authenticate(user=self.admin)
+        self.assertEqual(self.api.get(reverse("admin-categories")).status_code, status.HTTP_200_OK)
+        for url, payload in (
+            (reverse("admin-categories"), {"nom": "Pêche"}),
+            (reverse("admin-subcategories"), {"categorie": cat_id, "nom": "Pisciculture"}),
+            (reverse("admin-champs"), {"categorie": cat_id, "cible": "besoin", "libelle": "Q ?"}),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(self.api.post(url, payload, format="json").status_code, status.HTTP_403_FORBIDDEN)
+        response = self.api.patch(reverse("admin-category-detail", args=[cat_id]), {"nom": "X"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_prestation_doit_suivre_la_liste_du_super_admin(self):
+        cat_id = self._creer_categorie_agriculture()
+        self.api.force_authenticate(user=self.fournisseur)
+        url = reverse("prestation-list-create")
+
+        hors_liste = self.api.post(url, self._prestation(cat_id, "Élevage de chèvres", {"avez_vous_un_veterinaire": "Oui"}), format="json")
+        self.assertEqual(hors_liste.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("type_prestation", hors_liste.data)
+
+        sans_reponse = self.api.post(url, self._prestation(cat_id, "Élevage de volaille", {}), format="json")
+        self.assertEqual(sans_reponse.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("Avez-vous un vétérinaire ?", str(sans_reponse.data["caracteristiques"]))
+
+        ok = self.api.post(url, self._prestation(cat_id, "élevage DE volaille", {"avez_vous_un_veterinaire": "Oui"}), format="json")
+        self.assertEqual(ok.status_code, status.HTTP_201_CREATED, ok.data)
+        prestation = Prestation.objects.get(pk=ok.data["id"])
+        self.assertEqual(prestation.type_prestation, "Élevage de volaille")
+        self.assertEqual(prestation.sous_categorie.nom, "Élevage de volaille")
+
+    def test_client_peut_choisir_dans_la_liste_ou_autre(self):
+        cat_id = self._creer_categorie_agriculture()
+        self.api.force_authenticate(user=self.client_user)
+        url = reverse("besoin-list-create")
+
+        manquant = self.api.post(url, self._besoin(cat_id, "Labour", {}), format="json")
+        self.assertEqual(manquant.status_code, status.HTTP_400_BAD_REQUEST)
+
+        liste = self.api.post(url, self._besoin(cat_id, "labour", {"combien_danimaux": "0"}), format="json")
+        self.assertEqual(liste.status_code, status.HTTP_201_CREATED, liste.data)
+        besoin = Besoin.objects.get(pk=liste.data["id"])
+        self.assertEqual((besoin.type_service, besoin.sous_categorie.nom), ("Labour", "Labour"))
+
+        autre = self.api.post(url, self._besoin(cat_id, "Apiculture", {"combien_danimaux": "3 ruches"}), format="json")
+        self.assertEqual(autre.status_code, status.HTTP_201_CREATED, autre.data)
+        besoin = Besoin.objects.get(pk=autre.data["id"])
+        self.assertEqual((besoin.type_service, besoin.sous_categorie), ("Apiculture", None))
+
+    def test_question_desactivee_garde_son_libelle_sur_les_anciens_besoins(self):
+        cat_id = self._creer_categorie_agriculture()
+        self.api.force_authenticate(user=self.client_user)
+        created = self.api.post(
+            reverse("besoin-list-create"),
+            self._besoin(cat_id, "Labour", {"combien_danimaux": "10"}),
+            format="json",
+        )
+        champ = ChampCategorie.objects.get(categorie_id=cat_id, cle="combien_danimaux")
+        self.api.force_authenticate(user=self.super_admin)
+        r = self.api.patch(reverse("admin-champ-detail", args=[champ.id]), {"est_active": False}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_200_OK, r.data)
+
+        self.api.force_authenticate(user=self.client_user)
+        detail = self.api.get(reverse("besoin-detail", args=[created.data["id"]]))
+        self.assertEqual(detail.data["exigences_detail"][0]["label"], "Combien d'animaux ?")
+        sans_question = self.api.post(reverse("besoin-list-create"), self._besoin(cat_id, "Labour", {}), format="json")
+        self.assertEqual(sans_question.status_code, status.HTTP_201_CREATED, sans_question.data)
+
+    def test_suppression_refusee_si_utilisee_et_reordonnancement(self):
+        cat_id = self._creer_categorie_agriculture()
+        self.api.force_authenticate(user=self.client_user)
+        self.api.post(reverse("besoin-list-create"), self._besoin(cat_id, "Labour", {"combien_danimaux": "1"}), format="json")
+
+        self.api.force_authenticate(user=self.super_admin)
+        labour = SousCategorieService.objects.get(categorie_id=cat_id, nom="Labour")
+        r = self.api.delete(reverse("admin-subcategory-detail", args=[labour.id]))
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+        r = self.api.delete(reverse("admin-category-detail", args=[cat_id]))
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+
+        volaille = SousCategorieService.objects.get(categorie_id=cat_id, nom="Élevage de volaille")
+        r = self.api.post(reverse("admin-category-reorder"), {"type": "types", "ids": [labour.id, volaille.id]}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_200_OK, r.data)
+        self.assertEqual(service_type_names(CategorieService.objects.get(pk=cat_id)), ["Labour", "Élevage de volaille"])
+
+    def test_doublons_refuses(self):
+        cat_id = self._creer_categorie_agriculture()
+        self.api.force_authenticate(user=self.super_admin)
+        r = self.api.post(reverse("admin-categories"), {"nom": "  agriculture "}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+        r = self.api.post(reverse("admin-subcategories"), {"categorie": cat_id, "nom": "LABOUR"}, format="json")
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+        r = self.api.post(
+            reverse("admin-champs"),
+            {"categorie": cat_id, "cible": "besoin", "libelle": "Race ?", "type_champ": "select", "options": ["Locale"]},
+            format="json",
+        )
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)

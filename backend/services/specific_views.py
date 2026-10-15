@@ -133,7 +133,7 @@ class ClientNeedListView(generics.ListCreateAPIView):
 @permission_classes([permissions.IsAuthenticated])
 def service_categories(request):
     """Vue pour lister les catégories de services"""
-    categories = CategorieService.objects.filter(est_active=True)
+    categories = CategorieService.objects.filter(est_active=True).prefetch_related('sous_categories', 'champs')
     serializer = CategorieServiceSerializer(categories, many=True)
     return Response(serializer.data)
 

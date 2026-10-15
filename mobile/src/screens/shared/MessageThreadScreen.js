@@ -21,7 +21,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { EmptyState, ErrorBanner, LoadingBlock } from '../../components/ui';
+import { EmptyState, ErrorBanner, InlineError, LoadingBlock } from '../../components/ui';
+import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { colors, radii, spacing } from '../../config/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAppData } from '../../contexts/AppDataContext';
@@ -142,6 +143,7 @@ export default function MessageThreadScreen({ navigation, route }) {
   const [refreshing, setRefreshing] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
 
   const scrollToBottom = useCallback((animated = true) => {
     requestAnimationFrame(() => {
@@ -170,12 +172,12 @@ export default function MessageThreadScreen({ navigation, route }) {
     async (mode = 'initial') => {
       if (!transactionId) {
         setLoading(false);
-        setError('Aucune collaboration liée');
+        setLoadError('Aucune collaboration liée');
         return;
       }
       if (mode === 'refresh') setRefreshing(true);
       else if (!hasLoaded.current) setLoading(true);
-      setError(null);
+      setLoadError(null);
       try {
         const [msgs, transaction] = await Promise.all([
           fetchMessages({ transaction: transactionId }),
@@ -190,7 +192,7 @@ export default function MessageThreadScreen({ navigation, route }) {
         hasLoaded.current = true;
         scrollToBottom(false);
       } catch (e) {
-        setError(extractErrorMessage(e, 'Impossible de charger les messages'));
+        setLoadError(extractErrorMessage(e, 'Impossible de charger les messages'));
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -204,6 +206,8 @@ export default function MessageThreadScreen({ navigation, route }) {
       load(hasLoaded.current ? 'refresh' : 'initial');
     }, [load])
   );
+
+  useRefreshOnReconnect(() => load(hasLoaded.current ? 'refresh' : 'initial'));
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -339,8 +343,8 @@ export default function MessageThreadScreen({ navigation, route }) {
       refreshAppData();
     } catch (e) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
-      setText(body);
-      setAttachment(pendingAttachment);
+      setText((current) => (current.trim() ? current : body));
+      setAttachment((current) => current || pendingAttachment);
       setError(extractErrorMessage(e, 'Envoi impossible'));
     } finally {
       setSending(false);
@@ -369,6 +373,14 @@ export default function MessageThreadScreen({ navigation, route }) {
       </View>
 
       <ErrorBanner message={error} />
+      {loadError ? (
+        <View style={styles.loadError}>
+          <InlineError
+            message={loadError}
+            onRetry={transactionId ? () => load(hasLoaded.current ? 'refresh' : 'initial') : undefined}
+          />
+        </View>
+      ) : null}
 
       {loading && messages.length === 0 ? (
         <View style={styles.listFlex}>
@@ -495,6 +507,7 @@ const styles = StyleSheet.create({
   listFlex: {
     flex: 1,
   },
+  loadError: { paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

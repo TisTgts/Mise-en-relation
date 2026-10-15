@@ -59,6 +59,11 @@ export const FIELD_LABELS = {
   montant: 'Montant',
   contenu: 'Message',
   notes: 'Notes',
+  nom: 'Nom',
+  libelle: 'Question',
+  type_champ: 'Type de réponse',
+  options: 'Choix proposés',
+  cible: 'Posée à',
 };
 
 // Messages serveur reformulés avec une consigne claire.

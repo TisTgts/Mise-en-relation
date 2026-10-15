@@ -18,6 +18,16 @@ class CategorieService(models.Model):
     def __str__(self):
         return self.nom
 
+    def save(self, *args, **kwargs):
+        # Une catégorie neuve reçoit ses types et questions par défaut (modèle connu
+        # ou questions fournisseur génériques) ; le super admin les ajuste ensuite.
+        created = self._state.adding
+        super().save(*args, **kwargs)
+        if created:
+            from .category_defaults import apply_category_defaults
+
+            apply_category_defaults(self, SousCategorieService, ChampCategorie)
+
 # Alias pour compatibilité
 ServiceCategory = CategorieService
 
@@ -34,16 +44,68 @@ class SousCategorieService(models.Model):
     nom = models.CharField(max_length=100, verbose_name="Nom de la sous-catégorie")
     description = models.TextField(blank=True, verbose_name="Description")
     est_active = models.BooleanField(default=True, verbose_name="Active")
+    ordre = models.PositiveIntegerField(default=0, verbose_name="Ordre d'affichage")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = "Sous-catégorie de service"
         verbose_name_plural = "Sous-catégories de services"
-        ordering = ['categorie__nom', 'nom']
+        ordering = ['categorie__nom', 'ordre', 'nom']
         unique_together = [('categorie', 'nom')]
 
     def __str__(self):
         return f"{self.categorie.nom} > {self.nom}"
+
+
+class ChampCategorie(models.Model):
+    """Précision demandée au client (besoin) ou au fournisseur (prestation) pour une catégorie.
+
+    La clé est figée à la création : les réponses déjà enregistrées (Besoin.exigences,
+    Prestation.caracteristiques) restent rattachées à leur libellé même s'il change.
+    """
+
+    CIBLE_BESOIN = 'besoin'
+    CIBLE_PRESTATION = 'prestation'
+    CIBLE_CHOICES = [
+        (CIBLE_BESOIN, 'Client (besoin)'),
+        (CIBLE_PRESTATION, 'Fournisseur (prestation)'),
+    ]
+    TYPE_TEXTE = 'text'
+    TYPE_CHOIX = 'select'
+    TYPE_CHOICES = [
+        (TYPE_TEXTE, 'Texte libre'),
+        (TYPE_CHOIX, 'Liste de choix'),
+    ]
+
+    categorie = models.ForeignKey(
+        CategorieService,
+        on_delete=models.CASCADE,
+        related_name='champs',
+        verbose_name="Catégorie",
+    )
+    cible = models.CharField(max_length=20, choices=CIBLE_CHOICES, verbose_name="Posée à")
+    cle = models.SlugField(max_length=60, verbose_name="Clé technique")
+    libelle = models.CharField(max_length=200, verbose_name="Question")
+    type_champ = models.CharField(
+        max_length=20, choices=TYPE_CHOICES, default=TYPE_TEXTE, verbose_name="Type de réponse"
+    )
+    options = models.JSONField(default=list, blank=True, verbose_name="Choix proposés")
+    obligatoire = models.BooleanField(default=False, verbose_name="Obligatoire")
+    exemple = models.CharField(max_length=255, blank=True, verbose_name="Exemple de réponse")
+    aide = models.CharField(max_length=255, blank=True, verbose_name="Aide")
+    ordre = models.PositiveIntegerField(default=0, verbose_name="Ordre d'affichage")
+    est_active = models.BooleanField(default=True, verbose_name="Active")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Précision de catégorie"
+        verbose_name_plural = "Précisions de catégorie"
+        ordering = ['categorie__nom', 'cible', 'ordre', 'id']
+        unique_together = [('categorie', 'cible', 'cle')]
+
+    def __str__(self):
+        return f"{self.categorie.nom} · {self.get_cible_display()} · {self.libelle}"
 
 class Prestation(models.Model):
     """Prestation de service proposée par un fournisseur (offreur de services)."""

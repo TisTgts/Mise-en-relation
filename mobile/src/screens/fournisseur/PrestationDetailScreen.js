@@ -2,7 +2,8 @@ import React, { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, ErrorBanner, LoadingBlock, Screen, StatusBadge } from '../../components/ui';
+import { Button, ErrorBanner, InlineError, LoadingBlock, Screen, StatusBadge } from '../../components/ui';
+import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { colors, radii, spacing } from '../../config/theme';
 import { deletePrestation, fetchPrestation } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
@@ -42,6 +43,7 @@ export default function PrestationDetailScreen({ route, navigation }) {
       setLoading(false);
       return;
     }
+    setError(null);
     try {
       setItem(await fetchPrestation(id));
     } catch (e) {
@@ -51,12 +53,13 @@ export default function PrestationDetailScreen({ route, navigation }) {
     }
   }, [id]);
 
-  useFocusEffect(
-    useCallback(() => {
-      setLoading(true);
-      load();
-    }, [load])
-  );
+  const reload = useCallback(() => {
+    setLoading(true);
+    load();
+  }, [load]);
+
+  useFocusEffect(reload);
+  useRefreshOnReconnect(load);
 
   const confirmDelete = async () => {
     setDeleting(true);
@@ -82,8 +85,8 @@ export default function PrestationDetailScreen({ route, navigation }) {
   if (!item) {
     return (
       <Screen style={{ padding: spacing.lg }}>
-        <ErrorBanner message={error || 'Introuvable'} />
-        <Button title="Retour" onPress={() => navigation.goBack()} />
+        <InlineError message={error || 'Prestation introuvable'} onRetry={id ? reload : undefined} />
+        <Button title="Retour" variant="ghost" onPress={() => navigation.goBack()} />
       </Screen>
     );
   }
@@ -93,10 +96,18 @@ export default function PrestationDetailScreen({ route, navigation }) {
     ? item.zones_intervention.join(', ')
     : null;
   const tarifMode = TARIF_LABELS[item.mode_tarification] || item.mode_tarification;
+  const hasMin = item.tarif_min != null && item.tarif_min !== '';
+  const hasMax = item.tarif_max != null && item.tarif_max !== '';
+  let priceRange = '';
+  if (hasMin && hasMax && Number(item.tarif_min) !== Number(item.tarif_max)) {
+    priceRange = `${formatMoney(item.tarif_min)} – ${formatMoney(item.tarif_max)}`;
+  } else if (hasMin) {
+    priceRange = hasMax ? formatMoney(item.tarif_min) : `à partir de ${formatMoney(item.tarif_min)}`;
+  } else if (hasMax) {
+    priceRange = `jusqu’à ${formatMoney(item.tarif_max)}`;
+  }
   const tarif =
-    item.mode_tarification === 'devis'
-      ? tarifMode
-      : `${tarifMode} · ${formatMoney(item.tarif_min)} – ${formatMoney(item.tarif_max)}`;
+    item.mode_tarification === 'devis' || !priceRange ? tarifMode : `${tarifMode} · ${priceRange}`;
   const precisions = Array.isArray(item.caracteristiques_detail) ? item.caracteristiques_detail : [];
 
   return (
@@ -117,6 +128,17 @@ export default function PrestationDetailScreen({ route, navigation }) {
           ) : null}
           <InfoRow icon="cash-outline" label="Prix" value={tarif} />
           <InfoRow icon="location-outline" label="Zones" value={zones} />
+          <InfoRow
+            icon="calendar-number-outline"
+            label="Disponibilité"
+            value={
+              item.disponibilite_debut
+                ? item.disponibilite_fin
+                  ? `Du ${formatDate(item.disponibilite_debut)} au ${formatDate(item.disponibilite_fin)}`
+                  : `À partir du ${formatDate(item.disponibilite_debut)}`
+                : null
+            }
+          />
           <InfoRow icon="calendar-outline" label="Créée le" value={formatDate(item.created_at)} />
           <InfoRow icon="time-outline" label="Mise à jour" value={formatDate(item.updated_at)} />
         </View>

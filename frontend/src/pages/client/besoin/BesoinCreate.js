@@ -6,6 +6,7 @@ import categoriesService from '../../../services/categoriesService';
 import demandesService from '../../../services/demandesService';
 import { COPY } from '../../../pays';
 import { friendlyErrorMessage } from '../../../utils/apiErrors';
+import ServiceTypeField from '../../../components/forms/ServiceTypeField';
 
 const BesoinCreate = () => {
   const { user, isAuthenticated } = useAuth();
@@ -281,38 +282,19 @@ const BesoinCreate = () => {
                   <label htmlFor="type_service" className="block text-sm font-medium text-slate-700">
                     Type de service <span className="text-red-500">*</span>
                   </label>
-                  {categoryConfig?.serviceTypes?.length ? (
-                    <select
-                      id="type_service"
-                      name="type_service"
-                      value={formData.type_service}
-                      onChange={handleChange}
-                      className={`form-select ${
-                        errors.type_service ? 'form-field-error' : ''
-                      }`}
-                    >
-                      <option value="">Sélectionner un type</option>
-                      {categoryConfig.serviceTypes.map((type) => (
-                        <option key={type} value={type}>{type}</option>
-                      ))}
-                      <option value="Autre">Autre</option>
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      id="type_service"
-                      name="type_service"
-                      value={formData.type_service}
-                      onChange={handleChange}
-                      className={`form-input ${
-                        errors.type_service ? 'form-field-error' : ''
-                      }`}
-                      placeholder="Ex: Transport routier"
-                    />
-                  )}
-                  {errors.type_service && (
-                    <p className="mt-1 text-sm text-red-600">{errors.type_service}</p>
-                  )}
+                  <ServiceTypeField
+                    id="type_service"
+                    types={categoryConfig?.serviceTypes || []}
+                    value={formData.type_service}
+                    onChange={(value) => {
+                      setFormData((prev) => ({ ...prev, type_service: value }));
+                      if (errors.type_service) setErrors((prev) => ({ ...prev, type_service: '' }));
+                    }}
+                    error={errors.type_service}
+                    listHelp="Choisissez le service le plus proche : c'est ce qui permet de trouver le bon prestataire."
+                    otherHelp="Décrivez le service en quelques mots."
+                    otherPlaceholder="Précisez le service dont vous avez besoin"
+                  />
                 </div>
               </div>
             </div>

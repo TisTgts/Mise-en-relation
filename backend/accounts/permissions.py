@@ -51,6 +51,18 @@ class IsSuperAdmin(permissions.BasePermission):
 
         return request.user.type_utilisateur == 'super_admin'
 
+class IsAdminReadSuperAdminWrite(permissions.BasePermission):
+    """Lecture pour les administrateurs, modification réservée au super administrateur."""
+
+    def has_permission(self, request, view):
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        if request.method in permissions.SAFE_METHODS:
+            return user.type_utilisateur in ('administrateur', 'super_admin')
+        return user.type_utilisateur == 'super_admin'
+
+
 class IsOwnerOrReadOnly(permissions.BasePermission):
     """
     Permission pour le propriétaire de la ressource ou lecture seule

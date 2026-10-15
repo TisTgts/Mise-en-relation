@@ -8,6 +8,7 @@ import {
   Button,
   ErrorBanner,
   Field,
+  InlineError,
   LoadingBlock,
   Screen,
   StatusBadge,
@@ -15,6 +16,7 @@ import {
 import { colors, radii, spacing } from '../../config/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import {
   clientConfirm,
   clientVerify,
@@ -84,12 +86,13 @@ export default function CollaborationDetailScreen({ route, navigation }) {
     }
   }, [id]);
 
-  useFocusEffect(
-    useCallback(() => {
-      setLoading(true);
-      load();
-    }, [load])
-  );
+  const reload = useCallback(() => {
+    setLoading(true);
+    load();
+  }, [load]);
+
+  useFocusEffect(reload);
+  useRefreshOnReconnect(load);
 
   const run = async (fn, okMsg) => {
     setBusy(true);
@@ -117,8 +120,8 @@ export default function CollaborationDetailScreen({ route, navigation }) {
   if (!tx) {
     return (
       <Screen style={{ padding: spacing.lg }}>
-        <ErrorBanner message={error || 'Introuvable'} />
-        <Button title="Retour" onPress={() => navigation.goBack()} />
+        <InlineError message={error || 'Collaboration introuvable'} onRetry={id ? reload : undefined} />
+        <Button title="Retour" variant="ghost" onPress={() => navigation.goBack()} />
       </Screen>
     );
   }

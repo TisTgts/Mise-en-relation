@@ -102,7 +102,8 @@ const PrestationEdit = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const nextErrors = validatePrestation(formData, { minDescription: 1 });
+    const category = categories.find((c) => String(c.id) === String(formData.categorie));
+    const nextErrors = validatePrestation(formData, { minDescription: 1, category });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 

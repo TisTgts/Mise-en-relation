@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { extractErrorMessage } from '../services/authService';
+import { useRefreshOnReconnect } from './useRefreshOnReconnect';
 
 /**
  * Gère le chargement initial vs refresh sans masquer le contenu existant.
@@ -47,6 +48,8 @@ export function useScreenLoad(loader, deps = []) {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [run, ...deps])
   );
+
+  useRefreshOnReconnect(() => run(hasLoaded.current ? 'refresh' : 'initial'));
 
   return {
     initialLoading: initialLoading && !hasLoaded.current,

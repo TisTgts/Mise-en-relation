@@ -78,6 +78,7 @@ export default function PrestationFormFields({ formData, setField, errors = {}, 
                   value={formData.type_prestation}
                   onChange={(v) => setField('type_prestation', v)}
                   error={errors.type_prestation}
+                  allowOther={false}
                 />
               ) : (
                 <>

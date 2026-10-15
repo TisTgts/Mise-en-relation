@@ -10,13 +10,22 @@ from django.utils import timezone
 from datetime import timedelta
 from rest_framework import serializers
 
-from accounts.permissions import IsAdministrator
+from accounts.permissions import IsAdminReadSuperAdminWrite, IsAdministrator, IsSuperAdmin
 from accounts.models import User, ProfileClient
-from .models import CategorieService, SousCategorieService, Prestation, Besoin, TransactionService, Message
+from .models import (
+    Besoin,
+    CategorieService,
+    ChampCategorie,
+    Message,
+    Prestation,
+    SousCategorieService,
+    TransactionService,
+)
 from .serializers import (
     PrestationSerializer,
     BesoinSerializer,
-    CategorieServiceSerializer,
+    CategorieAdminSerializer,
+    ChampCategorieSerializer,
     SousCategorieServiceSerializer,
     MessageSerializer,
 )
@@ -167,44 +176,141 @@ class AdminPrestationListView(generics.ListAPIView):
     def get_queryset(self):
         return Prestation.objects.select_related('fournisseur', 'categorie')
 
+def _categories_admin_queryset():
+    return CategorieService.objects.prefetch_related('sous_categories', 'champs').annotate(
+        nb_besoins=Count('besoins', distinct=True),
+        nb_prestations=Count('prestations', distinct=True),
+    ).order_by('nom')
+
+
 class AdminCategoryListCreateView(generics.ListCreateAPIView):
-    """Lister et créer des catégories (admin uniquement)."""
-    permission_classes = [permissions.IsAuthenticated, IsAdministrator]
-    serializer_class = CategorieServiceSerializer
+    """Catégories avec types et précisions : lecture admin, modification super admin."""
+    permission_classes = [permissions.IsAuthenticated, IsAdminReadSuperAdminWrite]
+    serializer_class = CategorieAdminSerializer
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['est_active']
     ordering_fields = ['nom', 'created_at']
     ordering = ['nom']
 
     def get_queryset(self):
-        return CategorieService.objects.all().prefetch_related('sous_categories')
+        return _categories_admin_queryset()
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        categorie = serializer.save()
+        fresh = _categories_admin_queryset().get(pk=categorie.pk)
+        return Response(self.get_serializer(fresh).data, status=status.HTTP_201_CREATED)
 
 
 class AdminCategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
-    """Détail / modification / suppression d'une catégorie (admin uniquement)."""
-    permission_classes = [permissions.IsAuthenticated, IsAdministrator]
-    serializer_class = CategorieServiceSerializer
-    queryset = CategorieService.objects.all().prefetch_related('sous_categories')
+    """Détail / modification / suppression d'une catégorie (modification super admin)."""
+    permission_classes = [permissions.IsAuthenticated, IsAdminReadSuperAdminWrite]
+    serializer_class = CategorieAdminSerializer
+
+    def get_queryset(self):
+        return _categories_admin_queryset()
+
+    def perform_destroy(self, instance):
+        if instance.besoins.exists() or instance.prestations.exists():
+            raise serializers.ValidationError(
+                {
+                    "detail": (
+                        "Des besoins ou des prestations utilisent cette catégorie. "
+                        "Désactivez-la plutôt : elle ne sera plus proposée, mais l'historique reste intact."
+                    )
+                }
+            )
+        instance.delete()
 
 
 class AdminSubCategoryListCreateView(generics.ListCreateAPIView):
-    """Lister et créer des sous-catégories (admin uniquement)."""
-    permission_classes = [permissions.IsAuthenticated, IsAdministrator]
+    """Types de service (sous-catégories) : lecture admin, modification super admin."""
+    permission_classes = [permissions.IsAuthenticated, IsAdminReadSuperAdminWrite]
     serializer_class = SousCategorieServiceSerializer
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['categorie', 'est_active']
-    ordering_fields = ['nom', 'created_at']
-    ordering = ['categorie__nom', 'nom']
+    ordering_fields = ['nom', 'created_at', 'ordre']
+    ordering = ['categorie__nom', 'ordre', 'nom']
 
     def get_queryset(self):
         return SousCategorieService.objects.select_related('categorie').all()
 
+    def perform_create(self, serializer):
+        categorie = serializer.validated_data['categorie']
+        if 'ordre' in serializer.validated_data:
+            serializer.save()
+            return
+        last = (
+            SousCategorieService.objects.filter(categorie=categorie)
+            .order_by('-ordre')
+            .values_list('ordre', flat=True)
+            .first()
+        )
+        serializer.save(ordre=(last or 0) + 1)
+
 
 class AdminSubCategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
-    """Détail / modification / suppression d'une sous-catégorie (admin uniquement)."""
-    permission_classes = [permissions.IsAuthenticated, IsAdministrator]
+    """Détail / modification / suppression d'un type de service (modification super admin)."""
+    permission_classes = [permissions.IsAuthenticated, IsAdminReadSuperAdminWrite]
     serializer_class = SousCategorieServiceSerializer
     queryset = SousCategorieService.objects.select_related('categorie').all()
+
+    def perform_destroy(self, instance):
+        if instance.besoins.exists() or instance.prestations.exists():
+            raise serializers.ValidationError(
+                {
+                    "detail": (
+                        "Des besoins ou des prestations utilisent ce type de service. "
+                        "Désactivez-le plutôt : il ne sera plus proposé, mais l'historique reste intact."
+                    )
+                }
+            )
+        instance.delete()
+
+
+class AdminChampListCreateView(generics.ListCreateAPIView):
+    """Précisions des catégories : lecture admin, modification super admin."""
+    permission_classes = [permissions.IsAuthenticated, IsAdminReadSuperAdminWrite]
+    serializer_class = ChampCategorieSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['categorie', 'cible', 'est_active']
+    pagination_class = None
+
+    def get_queryset(self):
+        return ChampCategorie.objects.select_related('categorie').order_by('categorie__nom', 'cible', 'ordre', 'id')
+
+
+class AdminChampDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """Une précision. Supprimer n'efface pas les réponses déjà données (le libellé reste affiché tel quel)."""
+    permission_classes = [permissions.IsAuthenticated, IsAdminReadSuperAdminWrite]
+    serializer_class = ChampCategorieSerializer
+    queryset = ChampCategorie.objects.select_related('categorie').all()
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated, IsSuperAdmin])
+def reorder_category_items(request):
+    """Nouvel ordre d'affichage : {"type": "types"|"champs", "ids": [id1, id2, ...]}."""
+    kind = request.data.get('type')
+    ids = request.data.get('ids')
+    models_by_kind = {'types': SousCategorieService, 'champs': ChampCategorie}
+    if kind not in models_by_kind or not isinstance(ids, list) or not ids:
+        return Response({'detail': 'Paramètres invalides.'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        ids = [int(i) for i in ids]
+    except (TypeError, ValueError):
+        return Response({'detail': 'Paramètres invalides.'}, status=status.HTTP_400_BAD_REQUEST)
+    model = models_by_kind[kind]
+    items = {obj.id: obj for obj in model.objects.filter(id__in=ids)}
+    if len(items) != len(set(ids)) or len({obj.categorie_id for obj in items.values()}) > 1:
+        return Response({'detail': 'Éléments introuvables ou de catégories différentes.'}, status=status.HTTP_400_BAD_REQUEST)
+    for position, item_id in enumerate(ids, start=1):
+        obj = items[item_id]
+        if obj.ordre != position:
+            obj.ordre = position
+            obj.save(update_fields=['ordre'])
+    return Response({'ok': True})
 
 class AdminBesoinListView(generics.ListAPIView):
     """Vue pour lister tous les besoins (admin uniquement)"""

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -10,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { colors, labelStatut, radii, shadows, spacing, statusColors } from '../config/theme';
 import { hapticLight } from '../utils/haptics';
 
@@ -127,10 +129,97 @@ export function Subtitle({ children }) {
   return <Text style={styles.subtitle}>{children}</Text>;
 }
 
+/** Libellé de champ : un « * » final (champ obligatoire) est affiché en rouge. */
+export function FieldLabel({ text, style }) {
+  if (!text) return null;
+  const value = String(text);
+  const required = /\s*\*$/.test(value);
+  return (
+    <Text style={[styles.label, style]}>
+      {required ? value.replace(/\s*\*$/, '') : value}
+      {required ? <Text style={styles.requiredMark}> *</Text> : null}
+    </Text>
+  );
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/** Date locale → « AAAA-MM-JJ » (format échangé avec l'API, comme le web). */
+export const toDateKey = (date) =>
+  date ? `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}` : '';
+
+export const fromDateKey = (key) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(key || ''));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+};
+
+const formatDateKey = (key) => {
+  const d = fromDateKey(key);
+  return d
+    ? d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
+};
+
+/**
+ * Sélecteur de date natif. `value` / `onChange` en « AAAA-MM-JJ » ('' = aucune date).
+ * `clearLabel` : affiche un bouton pour vider le champ (date facultative).
+ */
+export function DateField({ label, value, onChange, error, minimumDate, placeholder = 'Choisir une date', clearLabel }) {
+  const [open, setOpen] = useState(false);
+  const selected = fromDateKey(value);
+
+  const onPick = (event, date) => {
+    if (Platform.OS === 'android') setOpen(false);
+    if (event?.type === 'dismissed' || !date) return;
+    onChange(toDateKey(date));
+  };
+
+  return (
+    <View style={styles.field}>
+      <FieldLabel text={label} />
+      <Pressable
+        onPress={() => {
+          hapticLight();
+          setOpen((o) => !o);
+        }}
+        style={[styles.input, styles.dateInput, error && styles.inputError]}
+        accessibilityRole="button"
+        accessibilityLabel={label ? String(label).replace(/\s*\*$/, '') : 'Date'}
+      >
+        <Ionicons name="calendar-outline" size={18} color={selected ? colors.primary : colors.textMuted} />
+        <Text style={[styles.dateText, !selected && styles.datePlaceholder]}>
+          {selected ? formatDateKey(value) : placeholder}
+        </Text>
+        {selected && clearLabel ? (
+          <Pressable onPress={() => onChange('')} hitSlop={10} accessibilityLabel={clearLabel}>
+            <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+      </Pressable>
+      {open ? (
+        <DateTimePicker
+          value={selected || minimumDate || new Date()}
+          mode="date"
+          display={Platform.OS === 'ios' ? 'inline' : 'default'}
+          minimumDate={minimumDate}
+          onChange={onPick}
+          locale="fr-FR"
+        />
+      ) : null}
+      {open && Platform.OS === 'ios' ? (
+        <Pressable onPress={() => setOpen(false)} style={styles.dateDone}>
+          <Text style={styles.dateDoneText}>Valider</Text>
+        </Pressable>
+      ) : null}
+      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+    </View>
+  );
+}
+
 export function Field({ label, multiline, style, error, ...props }) {
   return (
     <View style={styles.field}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <FieldLabel text={label} />
       <TextInput
         placeholderTextColor={colors.textMuted}
         style={[
@@ -153,7 +242,7 @@ export function PasswordField({ label = 'Mot de passe', value, onChangeText, err
   const [visible, setVisible] = useState(false);
   return (
     <View style={styles.field}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <FieldLabel text={label} />
       <View style={styles.passwordWrap}>
         <TextInput
           placeholderTextColor={colors.textMuted}
@@ -636,6 +725,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   inputError: { borderColor: colors.danger },
+  requiredMark: { color: colors.danger, fontWeight: '700' },
+  dateInput: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dateText: { flex: 1, fontSize: 16, color: colors.text },
+  datePlaceholder: { color: colors.textMuted },
+  dateDone: { alignSelf: 'flex-end', paddingVertical: 8, paddingHorizontal: 4 },
+  dateDoneText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
   fieldError: { marginTop: 4, fontSize: 12, color: colors.danger, fontWeight: '500' },
   passwordWrap: { position: 'relative' },
   passwordInput: { paddingRight: 48 },

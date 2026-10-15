@@ -14,6 +14,7 @@ import { InlineError, ListSkeleton, Screen, StatusBadge } from '../../components
 import { colors } from '../../config/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAppData } from '../../contexts/AppDataContext';
+import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { fetchMyBesoins, fetchMessages, fetchTransactions } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
 import { transactionSummary, pickTransactionNextAction } from '../../utils/collaborationView';
@@ -70,6 +71,8 @@ export default function ClientHomeScreen({ navigation }) {
       load(hasLoaded.current ? 'refresh' : 'initial');
     }, [load])
   );
+
+  useRefreshOnReconnect(() => load(hasLoaded.current ? 'refresh' : 'initial'));
 
   const ouverts = besoins.filter((b) => b.statut === 'ouverte');
   const ouvertsCount = ouverts.length;

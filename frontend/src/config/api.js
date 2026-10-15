@@ -66,6 +66,9 @@ export const API_ENDPOINTS = {
     ADMIN_CATEGORY_DETAIL: (id) => `${API_BASE_URL}/services/admin/categories/${id}/`,
     ADMIN_SUBCATEGORIES: `${API_BASE_URL}/services/admin/sous-categories/`,
     ADMIN_SUBCATEGORY_DETAIL: (id) => `${API_BASE_URL}/services/admin/sous-categories/${id}/`,
+    ADMIN_CHAMPS: `${API_BASE_URL}/services/admin/champs-categorie/`,
+    ADMIN_CHAMP_DETAIL: (id) => `${API_BASE_URL}/services/admin/champs-categorie/${id}/`,
+    ADMIN_CATEGORY_REORDER: `${API_BASE_URL}/services/admin/categories/ordre/`,
   },
   
   // Matching

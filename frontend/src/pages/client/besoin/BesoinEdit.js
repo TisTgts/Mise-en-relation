@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { FiArrowLeft, FiSave, FiX } from 'react-icons/fi';
 import demandesService from '../../../services/demandesService';
 import categoriesService from '../../../services/categoriesService';
+import ServiceTypeField from '../../../components/forms/ServiceTypeField';
 
 const BesoinEdit = () => {
   const { id } = useParams();
@@ -83,11 +84,8 @@ const BesoinEdit = () => {
     const specificFields = selectedCategory?.champs_specifiques || [];
     const suggested = selectedCategory?.types_service_suggeres || [];
     if (!specificFields.length && !suggested.length) return null;
-    const current = (formData.type_service || '').trim();
-    const serviceTypes =
-      current && current !== 'Autre' && !suggested.includes(current) ? [current, ...suggested] : suggested;
-    return { specificFields, serviceTypes };
-  }, [selectedCategory, formData.type_service]);
+    return { specificFields, serviceTypes: suggested };
+  }, [selectedCategory]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -133,8 +131,13 @@ const BesoinEdit = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+    if (!(formData.type_service || '').trim()) {
+      setError('Choisissez le type de service, ou précisez-le si vous avez choisi « Autre ».');
+      return;
+    }
+
     try {
+      setError(null);
       setSaving(true);
       
       // Préparer les données
@@ -176,7 +179,7 @@ const BesoinEdit = () => {
     );
   }
 
-  if (error || !besoin) {
+  if (!besoin) {
     return (
       <div className="min-h-screen bg-gray-50 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -254,31 +257,15 @@ const BesoinEdit = () => {
                 <label className="mb-2 block text-sm font-medium text-slate-700">
                   Type de service <span className="text-red-500">*</span>
                 </label>
-                {categoryConfig?.serviceTypes?.length ? (
-                  <select
-                    name="type_service"
-                    value={formData.type_service}
-                    onChange={handleChange}
-                    required
-                    className="form-select !mt-0"
-                  >
-                    <option value="">Sélectionner un type</option>
-                    {categoryConfig.serviceTypes.map((type) => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                    <option value="Autre">Autre</option>
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    name="type_service"
-                    value={formData.type_service}
-                    onChange={handleChange}
-                    required
-                    placeholder="Ex: Maintenance informatique, Nettoyage..."
-                    className="form-input !mt-0"
-                  />
-                )}
+                <ServiceTypeField
+                  id="type_service"
+                  types={categoryConfig?.serviceTypes || []}
+                  value={formData.type_service}
+                  onChange={(value) => setFormData((prev) => ({ ...prev, type_service: value }))}
+                  listHelp="Choisissez le service le plus proche : c'est ce qui permet de trouver le bon prestataire."
+                  otherHelp="Décrivez le service en quelques mots."
+                  otherPlaceholder="Précisez le service dont vous avez besoin"
+                />
               </div>
             </div>
 
