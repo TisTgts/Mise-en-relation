@@ -71,8 +71,8 @@ export default {
     },
     extra: {
       eas: {
-        // Créer un projet EAS dédié à la plateforme .net (ne pas réutiliser celui de .com)
-        projectId: EAS_PROJECT_ID || '',
+        // Projet EAS dédié .net (AppName) — distinct de toghinis-mobile (.com)
+        projectId: EAS_PROJECT_ID || '343dc345-caf2-4363-b093-f722f682f6d6',
       },
       apiUrl: process.env.EXPO_PUBLIC_API_URL || 'https://toghinis.net/api',
       appEnv: process.env.EXPO_PUBLIC_APP_ENV || 'development',
