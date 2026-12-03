@@ -1,0 +1,16 @@
+Bonjour{% if first_name %} {{ first_name }}{% endif %},
+
+Bienvenue sur {{ app_name }} !
+
+Pour confirmer votre adresse e-mail, saisissez ce code :
+
+{{ code }}
+
+Il expire dans {{ ttl_minutes }} minutes.
+
+{% if confirm_url %}Vous pouvez aussi ouvrir : {{ confirm_url }}
+{% endif %}
+Si vous n'avez pas créé de compte, ignorez cet e-mail.
+
+— L'équipe {{ app_name }}
+{% if support_email %}Contact : {{ support_email }}{% endif %}

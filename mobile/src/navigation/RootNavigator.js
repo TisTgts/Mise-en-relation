@@ -16,6 +16,7 @@ import OnboardingScreen from '../screens/auth/OnboardingScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
+import ConfirmEmailScreen from '../screens/auth/ConfirmEmailScreen';
 import ResetPasswordScreen from '../screens/auth/ResetPasswordScreen';
 
 import ClientHomeScreen from '../screens/client/HomeScreen';
@@ -234,6 +235,7 @@ function AuthNavigator() {
       <AuthStack.Screen name="Register" component={RegisterScreen} />
       <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
       <AuthStack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+      <AuthStack.Screen name="ConfirmEmail" component={ConfirmEmailScreen} />
     </AuthStack.Navigator>
   );
 }
@@ -256,6 +258,11 @@ function AppStacks({ role }) {
       <RootStack.Screen
         name="Privacy"
         component={PrivacyScreen}
+        options={{ headerShown: false, presentation: 'modal' }}
+      />
+      <RootStack.Screen
+        name="ConfirmEmail"
+        component={ConfirmEmailScreen}
         options={{ headerShown: false, presentation: 'modal' }}
       />
     </RootStack.Navigator>

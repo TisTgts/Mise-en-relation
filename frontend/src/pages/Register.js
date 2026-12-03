@@ -269,7 +269,14 @@ const Register = () => {
         }
       }
 
-      navigate('/client/dashboard');
+      navigate('/confirm-email', {
+        state: {
+          email: result.email || userData.email,
+          message: result.message,
+          devCode: result.devCode || '',
+          next: '/client/dashboard',
+        },
+      });
     } catch (err) {
       setError(err.message || "Erreur lors de l'inscription");
     } finally {
@@ -447,7 +454,13 @@ const Register = () => {
         setLoading(false);
         return;
       }
-      navigate('/fournisseur/dashboard');
+      navigate('/confirm-email', {
+        state: {
+          email: formData.email,
+          message: 'Compte créé. Confirmez votre e-mail pour finaliser.',
+          next: '/fournisseur/dashboard',
+        },
+      });
     } catch (err) {
       setError(err.message || 'Erreur réseau.');
     } finally {

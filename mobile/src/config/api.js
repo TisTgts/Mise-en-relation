@@ -88,6 +88,8 @@ export const API_ENDPOINTS = {
     DELETE_ACCOUNT: `${API_BASE_URL}/accounts/delete-account/`,
     PASSWORD_RESET: `${API_BASE_URL}/accounts/password-reset/`,
     PASSWORD_RESET_CONFIRM: `${API_BASE_URL}/accounts/password-reset/confirm/`,
+    EMAIL_CONFIRMATION: `${API_BASE_URL}/accounts/email-confirmation/`,
+    EMAIL_CONFIRMATION_CONFIRM: `${API_BASE_URL}/accounts/email-confirmation/confirm/`,
     PUSH_TOKEN: `${API_BASE_URL}/accounts/push-token/`,
   },
   USER: {

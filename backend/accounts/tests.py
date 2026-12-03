@@ -8,8 +8,10 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from django.core import mail
+
 from accounts.client_premium import client_can_self_launch_matching
-from accounts.models import ProfileClient, ProfileFournisseur
+from accounts.models import EmailConfirmationCode, ProfileClient, ProfileFournisseur
 
 
 User = get_user_model()
@@ -36,9 +38,14 @@ class AccountsApiTests(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertIn("access", response.data)
+        self.assertTrue(response.data.get("email_confirmation_required"))
         user = User.objects.get(username="client_api")
         self.assertEqual(user.type_utilisateur, "client")
+        self.assertFalse(user.est_verifie)
         self.assertTrue(ProfileClient.objects.filter(user=user).exists())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("confirm", mail.outbox[0].subject.lower())
+        self.assertTrue(EmailConfirmationCode.objects.filter(user=user, used_at__isnull=True).exists())
 
     def test_register_fournisseur_cree_profil_fournisseur(self):
         payload = {
@@ -170,3 +177,56 @@ class ClientPremiumModelTests(TestCase):
             type_utilisateur="fournisseur",
         )
         self.assertFalse(client_can_self_launch_matching(fournisseur))
+
+
+class EmailFlowTests(TestCase):
+    def setUp(self):
+        self.client_api = APIClient()
+        self.password = "TestPass123!!"
+
+    def test_confirmation_puis_bienvenue(self):
+        register = self.client_api.post(
+            reverse("register"),
+            {
+                "username": "mail_user",
+                "email": "mail_user@example.com",
+                "first_name": "Mail",
+                "last_name": "User",
+                "telephone": "770000099",
+                "type_utilisateur": "client",
+                "password": self.password,
+                "password_confirm": self.password,
+            },
+            format="json",
+        )
+        self.assertEqual(register.status_code, status.HTTP_201_CREATED)
+        user = User.objects.get(email="mail_user@example.com")
+        code = EmailConfirmationCode.objects.get(user=user).code
+        mail.outbox.clear()
+
+        confirm = self.client_api.post(
+            reverse("email_confirmation_confirm"),
+            {"email": user.email, "code": code},
+            format="json",
+        )
+        self.assertEqual(confirm.status_code, status.HTTP_200_OK)
+        user.refresh_from_db()
+        self.assertTrue(user.est_verifie)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("bienvenue", mail.outbox[0].subject.lower())
+
+    def test_password_reset_envoie_un_email(self):
+        user = User.objects.create_user(
+            username="reset_user",
+            email="reset_user@example.com",
+            password=self.password,
+            type_utilisateur="client",
+        )
+        response = self.client_api.post(
+            reverse("password_reset_request"),
+            {"email": user.email},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("réinitialisation", mail.outbox[0].subject.lower())

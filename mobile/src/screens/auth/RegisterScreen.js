@@ -76,6 +76,19 @@ export default function RegisterScreen({ navigation }) {
         clearError();
         showToast('Compte créé — connectez-vous pour continuer.', 'success');
         navigation.navigate('Login', { email: form.email.trim() });
+      } else if (result.emailConfirmationRequired) {
+        showToast(result.message || 'Compte créé — confirmez votre e-mail.', 'success');
+        // La session est active : l'écran Auth disparaît ; on ouvre ConfirmEmail sur la pile app.
+        setTimeout(() => {
+          const { navigationRef } = require('../../navigation/RootNavigator');
+          if (navigationRef.isReady()) {
+            navigationRef.navigate('ConfirmEmail', {
+              email: result.email || form.email.trim(),
+              message: result.message,
+              devCode: result.devCode || '',
+            });
+          }
+        }, 250);
       }
     } else {
       hapticError();

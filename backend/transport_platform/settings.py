@@ -22,6 +22,7 @@ env = environ.Env(
     THROTTLE_LOGIN=(str, "5/min"),
     THROTTLE_REGISTER=(str, "3/min"),
     THROTTLE_TOKEN_REFRESH=(str, "10/min"),
+    THROTTLE_EMAIL_CODE=(str, "5/min"),
     THROTTLE_ANON=(str, "100/hour"),
     THROTTLE_USER=(str, "1000/hour"),
 )
@@ -145,6 +146,7 @@ REST_FRAMEWORK = {
         "login": env("THROTTLE_LOGIN"),
         "register": env("THROTTLE_REGISTER"),
         "token_refresh": env("THROTTLE_TOKEN_REFRESH"),
+        "email_code": env("THROTTLE_EMAIL_CODE"),
         "anon": env("THROTTLE_ANON"),
         "user": env("THROTTLE_USER"),
     },
@@ -189,8 +191,20 @@ EMAIL_BACKEND = env(
 EMAIL_HOST = env("EMAIL_HOST", default="")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
+
+# Marque et adresses d'envoi (adapter par plateforme .net / .com)
+APP_NAME = env("APP_NAME", default="AppName")
+FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
+DEFAULT_FROM_EMAIL = env(
+    "DEFAULT_FROM_EMAIL",
+    default=EMAIL_HOST_USER or "noreply@localhost",
+)
+SERVER_EMAIL = env("SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
+EMAIL_REPLY_TO = env("EMAIL_REPLY_TO", default="")
 
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
 
