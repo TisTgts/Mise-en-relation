@@ -279,6 +279,29 @@ class PasswordResetCode(models.Model):
         return f'Reset {self.user.email} · {self.code}'
 
 
+class EmailConfirmationCode(models.Model):
+    """Code à usage unique pour confirmer l'adresse e-mail à l'inscription."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='email_confirmation_codes',
+        verbose_name='Utilisateur',
+    )
+    code = models.CharField(max_length=10, verbose_name='Code')
+    created_at = models.DateTimeField(auto_now_add=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(verbose_name='Expire le')
+
+    class Meta:
+        verbose_name = "Code de confirmation d'e-mail"
+        verbose_name_plural = "Codes de confirmation d'e-mail"
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Confirm {self.user.email} · {self.code}'
+
+
 class DevicePushToken(models.Model):
     """Token Expo Push lié à un utilisateur (appareil mobile)."""
 

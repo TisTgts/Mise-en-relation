@@ -317,6 +317,10 @@ export const AuthProvider = ({ children }) => {
         });
         return {
           success: true,
+          emailConfirmationRequired: Boolean(data.email_confirmation_required),
+          message: data.message || '',
+          email: data.user?.email || userData.email || '',
+          devCode: data.dev_code || '',
           user: data.user,
           access: data.access,
           refresh: data.refresh,

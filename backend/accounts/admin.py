@@ -1,6 +1,12 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, ProfileClient, ProfileFournisseur
+from .models import (
+    User,
+    ProfileClient,
+    ProfileFournisseur,
+    PasswordResetCode,
+    EmailConfirmationCode,
+)
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
@@ -28,3 +34,19 @@ class ProfileClientAdmin(admin.ModelAdmin):
     ]
     list_filter = ['abonnement_type', 'abonnement_actif', 'secteur_activite']
     search_fields = ['user__username', 'raison_sociale', 'secteur_activite']
+
+
+@admin.register(PasswordResetCode)
+class PasswordResetCodeAdmin(admin.ModelAdmin):
+    list_display = ['user', 'code', 'created_at', 'expires_at', 'used_at']
+    list_filter = ['used_at']
+    search_fields = ['user__email', 'code']
+    readonly_fields = ['created_at']
+
+
+@admin.register(EmailConfirmationCode)
+class EmailConfirmationCodeAdmin(admin.ModelAdmin):
+    list_display = ['user', 'code', 'created_at', 'expires_at', 'used_at']
+    list_filter = ['used_at']
+    search_fields = ['user__email', 'code']
+    readonly_fields = ['created_at']

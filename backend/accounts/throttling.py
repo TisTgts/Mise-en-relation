@@ -21,6 +21,12 @@ class TokenRefreshRateThrottle(AnonRateThrottle):
     scope = "token_refresh"
 
 
+class EmailCodeRateThrottle(AnonRateThrottle):
+    """Codes e-mail (reset MDP / confirmation) : limite par adresse IP."""
+
+    scope = "email_code"
+
+
 class GlobalAnonRateThrottle(AnonRateThrottle):
     """Plafond global pour les requêtes anonymes (scope « anon »)."""
 

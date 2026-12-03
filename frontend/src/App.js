@@ -18,6 +18,7 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
+import ConfirmEmail from './pages/ConfirmEmail';
 import ResetPassword from './pages/ResetPassword';
 import LegalUsage from './pages/LegalUsage';
 import LegalPrivacy from './pages/LegalPrivacy';
@@ -114,6 +115,9 @@ function App() {
           } />
           <Route path="/forgot-password" element={
             <ForgotPassword />
+          } />
+          <Route path="/confirm-email" element={
+            <ConfirmEmail />
           } />
           <Route path="/reset-password" element={
             <ResetPassword />

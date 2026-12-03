@@ -129,6 +129,21 @@ export async function confirmPasswordReset(email, code, password) {
   return data;
 }
 
+export async function requestEmailConfirmation(email) {
+  const { data } = await apiClient.post(API_ENDPOINTS.AUTH.EMAIL_CONFIRMATION, {
+    email: email.trim(),
+  });
+  return data;
+}
+
+export async function confirmEmail(email, code) {
+  const { data } = await apiClient.post(API_ENDPOINTS.AUTH.EMAIL_CONFIRMATION_CONFIRM, {
+    email: email.trim(),
+    code: String(code).trim(),
+  });
+  return data;
+}
+
 export async function registerPushToken(token, platform) {
   if (!token) return null;
   const { data } = await apiClient.post(API_ENDPOINTS.AUTH.PUSH_TOKEN, {

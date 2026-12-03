@@ -6,16 +6,16 @@ import random
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.utils import timezone
 
+from .mail import brand_context, send_templated_email
 from .models import PasswordResetCode, User
 
 CODE_TTL_MINUTES = 15
 
 
 def _generate_code():
-    return f'{random.randint(100000, 999999)}'
+    return f"{random.randint(100000, 999999)}"
 
 
 def _revoke_user_sessions(user):
@@ -25,12 +25,14 @@ def _revoke_user_sessions(user):
             BlacklistedToken,
             OutstandingToken,
         )
+
         for outstanding_token in OutstandingToken.objects.filter(user=user):
             BlacklistedToken.objects.get_or_create(token=outstanding_token)
     except Exception:
         pass
     try:
         from .models import DevicePushToken
+
         DevicePushToken.objects.filter(user=user).delete()
     except Exception:
         pass
@@ -42,10 +44,10 @@ def request_password_reset(email: str):
     Ne révèle jamais si l'email est connu.
     En DEBUG, renvoie aussi le code pour faciliter les tests locaux.
     """
-    email = (email or '').strip().lower()
+    email = (email or "").strip().lower()
     response = {
-        'message': (
-            'Si un compte existe pour cet email, un code de réinitialisation a été envoyé.'
+        "message": (
+            "Si un compte existe pour cet email, un code de réinitialisation a été envoyé."
         ),
     }
 
@@ -64,41 +66,35 @@ def request_password_reset(email: str):
         expires_at=timezone.now() + timedelta(minutes=CODE_TTL_MINUTES),
     )
 
-    subject = 'AppName — code de réinitialisation'
-    body = (
-        f'Bonjour,\n\n'
-        f'Votre code de réinitialisation AppName est : {code}\n'
-        f'Il expire dans {CODE_TTL_MINUTES} minutes.\n\n'
-        f'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet email.\n'
+    brand = brand_context()
+    send_templated_email(
+        user.email,
+        f"{brand['app_name']} — code de réinitialisation",
+        "password_reset",
+        {
+            "first_name": user.first_name or "",
+            "code": code,
+            "ttl_minutes": CODE_TTL_MINUTES,
+        },
     )
-    try:
-        send_mail(
-            subject,
-            body,
-            getattr(settings, 'DEFAULT_FROM_EMAIL', None) or 'noreply@toghinis.net',
-            [user.email],
-            fail_silently=True,
-        )
-    except Exception:
-        pass
 
     if settings.DEBUG:
-        response['dev_code'] = code
+        response["dev_code"] = code
 
     return response
 
 
 def confirm_password_reset(email: str, code: str, new_password: str):
-    email = (email or '').strip().lower()
-    code = (code or '').strip()
-    new_password = new_password or ''
+    email = (email or "").strip().lower()
+    code = (code or "").strip()
+    new_password = new_password or ""
 
     if not email or not code or len(new_password) < 8:
-        return False, 'Email, code et mot de passe (8 caractères min.) sont requis.'
+        return False, "Email, code et mot de passe (8 caractères min.) sont requis."
 
     user = User.objects.filter(email__iexact=email).first()
     if not user:
-        return False, 'Code invalide ou expiré.'
+        return False, "Code invalide ou expiré."
 
     reset = (
         PasswordResetCode.objects.filter(
@@ -107,16 +103,16 @@ def confirm_password_reset(email: str, code: str, new_password: str):
             used_at__isnull=True,
             expires_at__gte=timezone.now(),
         )
-        .order_by('-created_at')
+        .order_by("-created_at")
         .first()
     )
     if not reset:
-        return False, 'Code invalide ou expiré.'
+        return False, "Code invalide ou expiré."
 
     user.set_password(new_password)
-    user.save(update_fields=['password'])
+    user.save(update_fields=["password"])
     reset.used_at = timezone.now()
-    reset.save(update_fields=['used_at'])
+    reset.save(update_fields=["used_at"])
     PasswordResetCode.objects.filter(user=user, used_at__isnull=True).delete()
     _revoke_user_sessions(user)
-    return True, 'Mot de passe mis à jour. Reconnectez-vous avec le nouveau mot de passe.'
+    return True, "Mot de passe mis à jour. Reconnectez-vous avec le nouveau mot de passe."

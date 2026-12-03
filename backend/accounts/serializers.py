@@ -37,12 +37,15 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop('password_confirm')
         user = User.objects.create_user(**validated_data)
-        
+        if user.est_verifie:
+            user.est_verifie = False
+            user.save(update_fields=['est_verifie', 'updated_at'])
+
         if user.type_utilisateur == 'fournisseur':
             ProfileFournisseur.objects.create(user=user)
         elif user.type_utilisateur == 'client':
             ProfileClient.objects.create(user=user)
-            
+
         return user
 
 class UserLoginSerializer(serializers.Serializer):

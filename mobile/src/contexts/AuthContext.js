@@ -181,12 +181,27 @@ export function AuthProvider({ children }) {
           payload: { user: data.user, token: data.access },
         });
         syncPushTokenWithBackend();
-        return { success: true, user: data.user };
+        return {
+          success: true,
+          user: data.user,
+          emailConfirmationRequired: Boolean(data.email_confirmation_required),
+          message: data.message || '',
+          email: data.user?.email || safePayload.email || '',
+          devCode: data.dev_code || '',
+        };
       }
       // Compte créé sans session auto
       dispatch({ type: AUTH_ACTIONS.BOOTSTRAP_DONE });
       dispatch({ type: AUTH_ACTIONS.CLEAR_ERROR });
-      return { success: true, user: data.user, needsLogin: true };
+      return {
+        success: true,
+        user: data.user,
+        needsLogin: true,
+        emailConfirmationRequired: Boolean(data.email_confirmation_required),
+        message: data.message || '',
+        email: data.user?.email || safePayload.email || '',
+        devCode: data.dev_code || '',
+      };
     } catch (err) {
       const msg = authService.extractErrorMessage(
         err,

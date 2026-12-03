@@ -147,6 +147,33 @@ class AuthService {
     return response.json().catch(() => ({}));
   }
 
+  async requestEmailConfirmation(email) {
+    const response = await apiFetch(API_ENDPOINTS.AUTH.EMAIL_CONFIRMATION, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Client-App': 'toghinis-web' },
+      body: JSON.stringify({ email: email.trim() }),
+    });
+    if (!response.ok) {
+      throw await apiErrorFromResponse(response, "Le code n'a pas pu être renvoyé. Réessayez.");
+    }
+    return response.json().catch(() => ({}));
+  }
+
+  async confirmEmail(email, code) {
+    const response = await apiFetch(API_ENDPOINTS.AUTH.EMAIL_CONFIRMATION_CONFIRM, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Client-App': 'toghinis-web' },
+      body: JSON.stringify({
+        email: email.trim(),
+        code: String(code).trim(),
+      }),
+    });
+    if (!response.ok) {
+      throw await apiErrorFromResponse(response, 'Confirmation impossible. Vérifiez le code reçu par e-mail.');
+    }
+    return response.json().catch(() => ({}));
+  }
+
   async deleteAccount() {
     const refresh = localStorage.getItem('refresh_token');
     const response = await apiFetch(API_ENDPOINTS.AUTH.DELETE_ACCOUNT, {

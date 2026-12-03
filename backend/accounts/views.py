@@ -7,11 +7,18 @@ from django.contrib.auth import get_user_model
 from django_filters.rest_framework import DjangoFilterBackend
 from accounts.permissions import IsAdministrator
 from accounts.throttling import (
+    EmailCodeRateThrottle,
     LoginRateThrottle,
     RegisterRateThrottle,
     TokenRefreshRateThrottle,
 )
+from django.conf import settings
 from .models import ProfileClient, ProfileFournisseur, DevicePushToken
+from .email_confirmation import (
+    confirm_email,
+    request_email_confirmation,
+    send_confirmation_email,
+)
 from .password_reset import confirm_password_reset, request_password_reset
 from .serializers import (
     UserRegistrationSerializer,
@@ -62,15 +69,22 @@ class RegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        
-        # Générer les tokens JWT
+
+        confirmation_code = send_confirmation_email(user)
         refresh = RefreshToken.for_user(user)
-        
-        return Response({
+
+        payload = {
             'user': UserProfileSerializer(user).data,
             'refresh': str(refresh),
             'access': str(refresh.access_token),
-        }, status=status.HTTP_201_CREATED)
+            'email_confirmation_required': True,
+            'message': (
+                'Compte créé. Un code de confirmation a été envoyé à votre adresse e-mail.'
+            ),
+        }
+        if settings.DEBUG:
+            payload['dev_code'] = confirmation_code
+        return Response(payload, status=status.HTTP_201_CREATED)
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
@@ -290,7 +304,7 @@ class ThrottledTokenRefreshView(TokenRefreshView):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([LoginRateThrottle])
+@throttle_classes([EmailCodeRateThrottle])
 def password_reset_request(request):
     """Demande un code de réinitialisation (email)."""
     email = request.data.get('email', '')
@@ -300,7 +314,7 @@ def password_reset_request(request):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([LoginRateThrottle])
+@throttle_classes([EmailCodeRateThrottle])
 def password_reset_confirm(request):
     """Valide le code et définit le nouveau mot de passe."""
     ok, message = confirm_password_reset(
@@ -311,6 +325,35 @@ def password_reset_confirm(request):
     if not ok:
         return Response({'error': message}, status=status.HTTP_400_BAD_REQUEST)
     return Response({'message': message}, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+@throttle_classes([EmailCodeRateThrottle])
+def email_confirmation_request(request):
+    """Renvoie un code de confirmation d'e-mail (inscription)."""
+    if request.user and request.user.is_authenticated:
+        payload = request_email_confirmation(user=request.user)
+    else:
+        payload = request_email_confirmation(email=request.data.get('email', ''))
+    return Response(payload, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+@throttle_classes([EmailCodeRateThrottle])
+def email_confirmation_confirm(request):
+    """Valide le code et envoie le message de bienvenue."""
+    ok, message, user = confirm_email(
+        request.data.get('email', ''),
+        request.data.get('code', ''),
+    )
+    if not ok:
+        return Response({'error': message}, status=status.HTTP_400_BAD_REQUEST)
+    payload = {'message': message, 'est_verifie': True}
+    if user is not None:
+        payload['user'] = UserProfileSerializer(user).data
+    return Response(payload, status=status.HTTP_200_OK)
 
 
 @api_view(['POST', 'DELETE'])

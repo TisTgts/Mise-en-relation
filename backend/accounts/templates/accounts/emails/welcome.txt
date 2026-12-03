@@ -1,0 +1,15 @@
+Bonjour{% if first_name %} {{ first_name }}{% endif %},
+
+Votre adresse e-mail est confirmée. Bienvenue sur {{ app_name }} !
+
+Vous pouvez dès maintenant :
+{% if account_type == "fournisseur" %}- publier vos prestations ;
+- être mis en relation avec des clients proches.
+{% else %}- publier vos besoins ;
+- découvrir des prestataires adaptés.
+{% endif %}
+{% if login_url %}Connexion : {{ login_url }}
+{% endif %}
+À bientôt,
+L'équipe {{ app_name }}
+{% if support_email %}Contact : {{ support_email }}{% endif %}
