@@ -35,8 +35,7 @@ export default function ForgotPasswordScreen({ navigation }) {
       const data = await requestPasswordReset(email.trim());
       hapticSuccess();
       const msg = data.message || 'Code envoyé si le compte existe.';
-      const withDev = data.dev_code ? `${msg}\n\nCode (dev) : ${data.dev_code}` : msg;
-      setInfo(withDev);
+      setInfo(data.dev_code ? `${msg}\n\nCode (dev) : ${data.dev_code}` : msg);
       navigation.navigate('ResetPassword', {
         email: email.trim(),
         devCode: data.dev_code || '',

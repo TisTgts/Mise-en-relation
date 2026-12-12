@@ -5,10 +5,9 @@ from __future__ import annotations
 import random
 from datetime import timedelta
 
-from django.conf import settings
 from django.utils import timezone
 
-from .mail import brand_context, send_templated_email
+from .mail import brand_context, expose_dev_codes, send_templated_email
 from .models import EmailConfirmationCode, User
 
 CODE_TTL_MINUTES = 30
@@ -82,7 +81,7 @@ def request_email_confirmation(email: str = "", user: User | None = None):
         return response
 
     code = send_confirmation_email(target)
-    if settings.DEBUG:
+    if expose_dev_codes():
         response["dev_code"] = code
     return response
 

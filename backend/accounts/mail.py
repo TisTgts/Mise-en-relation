@@ -32,6 +32,14 @@ def from_email():
     return getattr(settings, "DEFAULT_FROM_EMAIL", None) or "noreply@localhost"
 
 
+def expose_dev_codes():
+    """
+    En DEBUG, le code peut apparaître dans la réponse API (pratique en local).
+    En production (DEBUG=False), le code n'est jamais renvoyé : uniquement dans l'e-mail.
+    """
+    return bool(getattr(settings, "DEBUG", False))
+
+
 def reply_to_list():
     reply = (getattr(settings, "EMAIL_REPLY_TO", "") or "").strip()
     return [reply] if reply else None
