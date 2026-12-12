@@ -12,13 +12,13 @@ from accounts.throttling import (
     RegisterRateThrottle,
     TokenRefreshRateThrottle,
 )
-from django.conf import settings
 from .models import ProfileClient, ProfileFournisseur, DevicePushToken
 from .email_confirmation import (
     confirm_email,
     request_email_confirmation,
     send_confirmation_email,
 )
+from .mail import expose_dev_codes
 from .password_reset import confirm_password_reset, request_password_reset
 from .serializers import (
     UserRegistrationSerializer,
@@ -82,7 +82,7 @@ class RegisterView(generics.CreateAPIView):
                 'Compte créé. Un code de confirmation a été envoyé à votre adresse e-mail.'
             ),
         }
-        if settings.DEBUG:
+        if expose_dev_codes():
             payload['dev_code'] = confirmation_code
         return Response(payload, status=status.HTTP_201_CREATED)
 

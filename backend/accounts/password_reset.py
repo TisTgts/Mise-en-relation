@@ -5,10 +5,9 @@ from __future__ import annotations
 import random
 from datetime import timedelta
 
-from django.conf import settings
 from django.utils import timezone
 
-from .mail import brand_context, send_templated_email
+from .mail import brand_context, expose_dev_codes, send_templated_email
 from .models import PasswordResetCode, User
 
 CODE_TTL_MINUTES = 15
@@ -78,7 +77,7 @@ def request_password_reset(email: str):
         },
     )
 
-    if settings.DEBUG:
+    if expose_dev_codes():
         response["dev_code"] = code
 
     return response
