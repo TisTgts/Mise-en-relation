@@ -174,6 +174,30 @@ class AuthService {
     return response.json().catch(() => ({}));
   }
 
+  async requestPhoneVerification(telephone) {
+    const response = await apiFetch(API_ENDPOINTS.AUTH.PHONE_VERIFICATION, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(telephone ? { telephone: telephone.trim() } : {}),
+    });
+    if (!response.ok) {
+      throw await apiErrorFromResponse(response, "Le SMS n'a pas pu être envoyé. Réessayez.");
+    }
+    return response.json().catch(() => ({}));
+  }
+
+  async confirmPhone(code) {
+    const response = await apiFetch(API_ENDPOINTS.AUTH.PHONE_VERIFICATION_CONFIRM, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify({ code: String(code).trim() }),
+    });
+    if (!response.ok) {
+      throw await apiErrorFromResponse(response, 'Confirmation impossible. Vérifiez le code reçu par SMS.');
+    }
+    return response.json().catch(() => ({}));
+  }
+
   async deleteAccount() {
     const refresh = localStorage.getItem('refresh_token');
     const response = await apiFetch(API_ENDPOINTS.AUTH.DELETE_ACCOUNT, {

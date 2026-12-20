@@ -76,7 +76,7 @@ def request_email_confirmation(email: str = "", user: User | None = None):
         return response
 
     if target.est_verifie:
-        response["message"] = "Cette adresse e-mail est déjà confirmée."
+        response["message"] = "Ce compte est déjà confirmé."
         response["already_verified"] = True
         return response
 
@@ -98,7 +98,7 @@ def confirm_email(email: str, code: str):
         return False, "Code invalide ou expiré.", None
 
     if user.est_verifie:
-        return True, "Cette adresse e-mail est déjà confirmée.", user
+        return True, "Ce compte est déjà confirmé.", user
 
     confirmation = (
         EmailConfirmationCode.objects.filter(

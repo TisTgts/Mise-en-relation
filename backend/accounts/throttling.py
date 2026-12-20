@@ -27,6 +27,18 @@ class EmailCodeRateThrottle(AnonRateThrottle):
     scope = "email_code"
 
 
+class SmsCodeRateThrottle(UserRateThrottle):
+    """Envoi de codes SMS (payants) : limite par utilisateur."""
+
+    scope = "sms_code"
+
+
+class SmsConfirmRateThrottle(UserRateThrottle):
+    """Saisie des codes SMS : limite par utilisateur."""
+
+    scope = "sms_confirm"
+
+
 class GlobalAnonRateThrottle(AnonRateThrottle):
     """Plafond global pour les requêtes anonymes (scope « anon »)."""
 

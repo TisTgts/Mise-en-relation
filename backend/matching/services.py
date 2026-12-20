@@ -443,6 +443,9 @@ class MatchingService:
         profile = self._provider_profile(fournisseur)
         abonnement_type = getattr(profile, "abonnement_type", "standard")
         abonnement_actif = bool(getattr(profile, "abonnement_actif", True))
+        abonnement_fin = getattr(profile, "abonnement_fin", None)
+        if abonnement_type == "premium" and abonnement_fin and abonnement_fin < dj_tz.localdate():
+            abonnement_type = "standard"
 
         if not abonnement_actif:
             base = Decimal("45")

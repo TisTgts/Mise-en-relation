@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiHome, FiBriefcase, FiUsers, FiMessageSquare, FiSettings, FiBarChart, FiFileText, FiGrid, FiChevronDown, FiChevronUp, FiSearch, FiDollarSign, FiUser, FiChevronsLeft, FiChevronsRight, FiShield, FiGlobe, FiActivity } from 'react-icons/fi';
+import { FiHome, FiBriefcase, FiUsers, FiMessageSquare, FiSettings, FiBarChart, FiFileText, FiGrid, FiChevronDown, FiChevronUp, FiSearch, FiDollarSign, FiUser, FiChevronsLeft, FiChevronsRight, FiShield, FiGlobe, FiActivity, FiStar, FiCreditCard } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import AppBrand from '../AppBrand';
 
@@ -41,6 +41,13 @@ const SideBar = ({ isOpen, toggleSidebar, collapsed = false, toggleCollapsed }) 
             icon: FiGrid,
             path: '/super-admin/categories',
             isActive: (p) => p === '/super-admin/categories' || p === '/admin/categories',
+            section: 'super admin'
+          },
+          {
+            name: 'Abonnements & paiements',
+            icon: FiCreditCard,
+            path: '/super-admin/abonnements',
+            isActive: (p) => p === '/super-admin/abonnements' || p === '/admin/abonnements',
             section: 'super admin'
           },
           {
@@ -129,6 +136,12 @@ const SideBar = ({ isOpen, toggleSidebar, collapsed = false, toggleCollapsed }) 
             section: 'management'
           },
           {
+            name: 'Abonnements & paiements',
+            icon: FiCreditCard,
+            path: '/admin/abonnements',
+            section: 'management'
+          },
+          {
             name: 'Prestations & Besoins',
             icon: FiBriefcase,
             path: '/admin/prestations',
@@ -202,6 +215,12 @@ const SideBar = ({ isOpen, toggleSidebar, collapsed = false, toggleCollapsed }) 
             section: 'communication'
           },
           {
+            name: 'Abonnement',
+            icon: FiStar,
+            path: '/fournisseur/abonnement',
+            section: 'settings'
+          },
+          {
             name: 'Profil',
             icon: FiUser,
             path: '/fournisseur/profil',
@@ -271,6 +290,12 @@ const SideBar = ({ isOpen, toggleSidebar, collapsed = false, toggleCollapsed }) 
             icon: FiMessageSquare,
             path: '/client/messages',
             section: 'communication'
+          },
+          {
+            name: 'Abonnement',
+            icon: FiStar,
+            path: '/client/abonnement',
+            section: 'settings'
           },
           {
             name: 'Profil',

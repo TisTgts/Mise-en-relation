@@ -5,6 +5,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { API_ENDPOINTS } from '../../../config/api';
 import Toast from '../../../components/Toast';
+import PhoneVerificationStatus from '../../../components/PhoneVerificationStatus';
 import EmplacementField, { normalizeEmplacement } from '../../../components/forms/EmplacementField';
 import { messageFromPayload } from '../../../utils/apiErrors';
 
@@ -698,6 +699,7 @@ const MonProfil = () => {
                 <div>
                   <p className="text-sm font-medium text-slate-900">Téléphone</p>
                   <p className="text-sm text-slate-600">{user?.telephone || 'Non renseigné'}</p>
+                  <PhoneVerificationStatus user={user} />
                 </div>
               </div>
               <div className="flex items-start">

@@ -28,6 +28,7 @@ class User(AbstractUser):
         verbose_name="Photo de profil"
     )
     est_verifie = models.BooleanField(default=False, verbose_name="Vérifié")
+    telephone_verifie = models.BooleanField(default=False, verbose_name="Téléphone vérifié")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Date de création")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Date de mise à jour")
     
@@ -300,6 +301,31 @@ class EmailConfirmationCode(models.Model):
 
     def __str__(self):
         return f'Confirm {self.user.email} · {self.code}'
+
+
+class PhoneVerificationCode(models.Model):
+    """Code OTP envoyé par SMS pour confirmer le numéro de téléphone."""
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='phone_verification_codes',
+        verbose_name='Utilisateur',
+    )
+    telephone = models.CharField(max_length=20, verbose_name='Numéro (E.164)')
+    code = models.CharField(max_length=10, verbose_name='Code')
+    attempts = models.PositiveSmallIntegerField(default=0, verbose_name='Essais')
+    created_at = models.DateTimeField(auto_now_add=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+    expires_at = models.DateTimeField(verbose_name='Expire le')
+
+    class Meta:
+        verbose_name = 'Code de vérification SMS'
+        verbose_name_plural = 'Codes de vérification SMS'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'SMS {self.telephone} · {self.code}'
 
 
 class DevicePushToken(models.Model):

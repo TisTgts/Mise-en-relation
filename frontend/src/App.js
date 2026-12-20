@@ -69,7 +69,8 @@ import {
   ManageAdminMessages,
   AdminSettings,
 } from './pages/administrateur';
-import { SuperAdminDashboard, ManageAdmins, CountrySettings, SystemHealth } from './pages/super-admin';
+import { SuperAdminDashboard, ManageAdmins, CountrySettings, SystemHealth, ManagePlans } from './pages/super-admin';
+import Abonnement from './pages/Abonnement';
 
 import TestDashboard from './pages/TestDashboard';
 
@@ -438,6 +439,34 @@ function App() {
                 <ManageCategories />
               </ProtectedPage>
             </SuperAdminRoute>
+          } />
+          <Route path="/super-admin/abonnements" element={
+            <SuperAdminRoute>
+              <ProtectedPage>
+                <ManagePlans />
+              </ProtectedPage>
+            </SuperAdminRoute>
+          } />
+          <Route path="/admin/abonnements" element={
+            <AdministrateurRoute>
+              <ProtectedPage>
+                <ManagePlans />
+              </ProtectedPage>
+            </AdministrateurRoute>
+          } />
+          <Route path="/client/abonnement" element={
+            <ClientRoute>
+              <ProtectedPage>
+                <Abonnement />
+              </ProtectedPage>
+            </ClientRoute>
+          } />
+          <Route path="/fournisseur/abonnement" element={
+            <FournisseurRoute>
+              <ProtectedPage>
+                <Abonnement />
+              </ProtectedPage>
+            </FournisseurRoute>
           } />
           <Route path="/super-admin/sante" element={
             <SuperAdminRoute>

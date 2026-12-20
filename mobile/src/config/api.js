@@ -90,6 +90,8 @@ export const API_ENDPOINTS = {
     PASSWORD_RESET_CONFIRM: `${API_BASE_URL}/accounts/password-reset/confirm/`,
     EMAIL_CONFIRMATION: `${API_BASE_URL}/accounts/email-confirmation/`,
     EMAIL_CONFIRMATION_CONFIRM: `${API_BASE_URL}/accounts/email-confirmation/confirm/`,
+    PHONE_VERIFICATION: `${API_BASE_URL}/accounts/phone-verification/`,
+    PHONE_VERIFICATION_CONFIRM: `${API_BASE_URL}/accounts/phone-verification/confirm/`,
     PUSH_TOKEN: `${API_BASE_URL}/accounts/push-token/`,
   },
   USER: {
@@ -132,6 +134,10 @@ export const API_ENDPOINTS = {
     CLIENT_CONFIRMER: `${API_BASE_URL}/matching/client/confirmer-match/`,
     CLIENT_FOURNISSEUR_PROFIL: (id) =>
       `${API_BASE_URL}/matching/client/fournisseurs/${id}/profil/`,
+  },
+  PAYMENTS: {
+    MON_ABONNEMENT: `${API_BASE_URL}/payments/mon-abonnement/`,
+    ORANGE_MONEY: `${API_BASE_URL}/payments/orange-money/`,
   },
 };
 

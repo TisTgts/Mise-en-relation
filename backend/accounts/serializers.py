@@ -103,11 +103,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
             'telephone', 'type_utilisateur', 'photo_profil', 'est_verifie',
+            'telephone_verifie',
             'created_at', 'matching_self_service', 'client_abonnement_type',
             'client_abonnement_actif',
         ]
         read_only_fields = [
-            'id', 'username', 'type_utilisateur', 'created_at',
+            'id', 'username', 'type_utilisateur', 'created_at', 'telephone_verifie',
             'matching_self_service', 'client_abonnement_type', 'client_abonnement_actif',
         ]
 
@@ -214,6 +215,12 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['first_name', 'last_name', 'telephone', 'photo_profil']
+
+    def update(self, instance, validated_data):
+        new_phone = validated_data.get('telephone')
+        if new_phone is not None and new_phone != instance.telephone:
+            instance.telephone_verifie = False
+        return super().update(instance, validated_data)
 
 
 class PublicUserBriefSerializer(serializers.ModelSerializer):

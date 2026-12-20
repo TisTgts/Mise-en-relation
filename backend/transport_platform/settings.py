@@ -23,6 +23,9 @@ env = environ.Env(
     THROTTLE_REGISTER=(str, "3/min"),
     THROTTLE_TOKEN_REFRESH=(str, "10/min"),
     THROTTLE_EMAIL_CODE=(str, "5/min"),
+    THROTTLE_SMS_CODE=(str, "5/hour"),
+    THROTTLE_SMS_CONFIRM=(str, "10/min"),
+    THROTTLE_PAYMENT=(str, "10/hour"),
     THROTTLE_ANON=(str, "100/hour"),
     THROTTLE_USER=(str, "1000/hour"),
 )
@@ -60,6 +63,7 @@ INSTALLED_APPS = [
     "accounts",
     "services",
     "matching",
+    "payments",
 ]
 
 MIDDLEWARE = [
@@ -147,6 +151,9 @@ REST_FRAMEWORK = {
         "register": env("THROTTLE_REGISTER"),
         "token_refresh": env("THROTTLE_TOKEN_REFRESH"),
         "email_code": env("THROTTLE_EMAIL_CODE"),
+        "sms_code": env("THROTTLE_SMS_CODE"),
+        "sms_confirm": env("THROTTLE_SMS_CONFIRM"),
+        "payment": env("THROTTLE_PAYMENT"),
         "anon": env("THROTTLE_ANON"),
         "user": env("THROTTLE_USER"),
     },
@@ -205,6 +212,28 @@ DEFAULT_FROM_EMAIL = env(
 )
 SERVER_EMAIL = env("SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
 EMAIL_REPLY_TO = env("EMAIL_REPLY_TO", default="")
+
+# SMS (codes OTP téléphone) : "console" (affiché dans le terminal) ou "orange"
+SMS_BACKEND = env("SMS_BACKEND", default="console")
+SMS_TIMEOUT = env.int("SMS_TIMEOUT", default=15)
+# Indicatif ajouté aux numéros saisis sans indicatif (défaut : pays actif)
+SMS_DEFAULT_PHONE_PREFIX = env("SMS_DEFAULT_PHONE_PREFIX", default="")
+ORANGE_SMS_CLIENT_ID = env("ORANGE_SMS_CLIENT_ID", default="")
+ORANGE_SMS_CLIENT_SECRET = env("ORANGE_SMS_CLIENT_SECRET", default="")
+ORANGE_SMS_SENDER_ADDRESS = env("ORANGE_SMS_SENDER_ADDRESS", default="")
+ORANGE_SMS_SENDER_NAME = env("ORANGE_SMS_SENDER_NAME", default="")
+
+# Paiement Orange Money Burkina : "simulation" (DEBUG uniquement) ou "live"
+ORANGE_MONEY_BACKEND = env("ORANGE_MONEY_BACKEND", default="simulation")
+ORANGE_MONEY_ALLOW_SIMULATION = env.bool("ORANGE_MONEY_ALLOW_SIMULATION", default=False)
+ORANGE_MONEY_API_URL = env("ORANGE_MONEY_API_URL", default="https://testom.orange.bf:9008/payment")
+ORANGE_MONEY_API_USERNAME = env("ORANGE_MONEY_API_USERNAME", default="")
+ORANGE_MONEY_API_PASSWORD = env("ORANGE_MONEY_API_PASSWORD", default="")
+ORANGE_MONEY_MERCHANT_MSISDN = env("ORANGE_MONEY_MERCHANT_MSISDN", default="")
+ORANGE_MONEY_VERIFY_SSL = env.bool("ORANGE_MONEY_VERIFY_SSL", default=True)
+ORANGE_MONEY_TIMEOUT = env.int("ORANGE_MONEY_TIMEOUT", default=45)
+# Code USSD que le payeur compose pour obtenir son OTP ({montant} est remplacé)
+ORANGE_MONEY_OTP_USSD = env("ORANGE_MONEY_OTP_USSD", default="*144*4*6*{montant}#")
 
 REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
 

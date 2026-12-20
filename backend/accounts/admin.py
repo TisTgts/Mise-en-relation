@@ -6,17 +6,18 @@ from .models import (
     ProfileFournisseur,
     PasswordResetCode,
     EmailConfirmationCode,
+    PhoneVerificationCode,
 )
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ['username', 'email', 'type_utilisateur', 'est_verifie', 'created_at']
-    list_filter = ['type_utilisateur', 'est_verifie', 'is_staff', 'is_active']
+    list_display = ['username', 'email', 'type_utilisateur', 'est_verifie', 'telephone_verifie', 'created_at']
+    list_filter = ['type_utilisateur', 'est_verifie', 'telephone_verifie', 'is_staff', 'is_active']
     search_fields = ['username', 'email', 'first_name', 'last_name']
     
     fieldsets = BaseUserAdmin.fieldsets + (
         ('Informations supplémentaires', {
-            'fields': ('type_utilisateur', 'telephone', 'photo_profil', 'est_verifie')
+            'fields': ('type_utilisateur', 'telephone', 'telephone_verifie', 'photo_profil', 'est_verifie')
         }),
     )
 
@@ -49,4 +50,12 @@ class EmailConfirmationCodeAdmin(admin.ModelAdmin):
     list_display = ['user', 'code', 'created_at', 'expires_at', 'used_at']
     list_filter = ['used_at']
     search_fields = ['user__email', 'code']
+    readonly_fields = ['created_at']
+
+
+@admin.register(PhoneVerificationCode)
+class PhoneVerificationCodeAdmin(admin.ModelAdmin):
+    list_display = ['user', 'telephone', 'code', 'attempts', 'created_at', 'expires_at', 'used_at']
+    list_filter = ['used_at']
+    search_fields = ['user__email', 'telephone', 'code']
     readonly_fields = ['created_at']

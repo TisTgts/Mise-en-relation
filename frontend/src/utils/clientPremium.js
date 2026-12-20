@@ -8,6 +8,6 @@ export function clientCanSelfLaunchMatching(user) {
 export function clientMatchingPremiumMessage() {
   return (
     'Le lancement du matching est réservé aux comptes client Premium. '
-    + 'Contactez l\'administrateur pour activer cette option sur votre compte.'
+    + 'Passez Premium depuis le menu « Abonnement » (paiement Orange Money).'
   );
 }
