@@ -28,6 +28,7 @@ urlpatterns = [
     path('api/accounts/', include('accounts.urls')),
     path('api/services/', include('services.urls')),
     path('api/matching/', include('matching.urls')),
+    path('api/payments/', include('payments.urls')),
     
     # Routes directes pour les dashboards
     path('dashboard/', include('accounts.urls')),

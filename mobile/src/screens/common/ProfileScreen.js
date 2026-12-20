@@ -49,7 +49,7 @@ function initialsOf(user) {
   return (user?.email || '?').charAt(0).toUpperCase();
 }
 
-function InfoRow({ icon, label, value }) {
+function InfoRow({ icon, label, value, children }) {
   return (
     <View style={styles.infoRow}>
       <View style={styles.infoIcon}>
@@ -58,6 +58,7 @@ function InfoRow({ icon, label, value }) {
       <View style={{ flex: 1 }}>
         <Text style={styles.infoLabel}>{label}</Text>
         <Text style={styles.infoValue}>{value || '—'}</Text>
+        {children}
       </View>
     </View>
   );
@@ -392,7 +393,10 @@ export default function ProfileScreen({ navigation }) {
     user?.email?.split('@')[0] ||
     'Mon profil';
   const ville = location.ville || enterprise.ville || profile?.ville || parseEmplacementVille(profile?.emplacement);
-  const isPremium = !!(user?.matching_self_service || user?.client_abonnement_actif);
+  const isPremium = isFournisseur
+    ? profile?.abonnement_type === 'premium' &&
+      (!profile?.abonnement_fin || new Date(profile.abonnement_fin) >= new Date(new Date().toDateString()))
+    : !!(user?.matching_self_service || user?.client_abonnement_actif);
 
   const profileCompletion = useMemo(() => {
     const fields = isFournisseur
@@ -504,12 +508,38 @@ export default function ProfileScreen({ navigation }) {
 
           <Text style={styles.sectionTitle}>Coordonnées</Text>
           <InfoRow icon="mail-outline" label="Email" value={user?.email} />
-          <InfoRow icon="call-outline" label="Téléphone" value={form.telephone || user?.telephone} />
+          <InfoRow icon="call-outline" label="Téléphone" value={form.telephone || user?.telephone}>
+            {user?.telephone ? (
+              user.telephone_verifie ? (
+                <Text style={styles.phoneVerified}>Numéro confirmé</Text>
+              ) : (
+                <Pressable
+                  onPress={() => navigation.navigate('ConfirmEmail', { mode: 'sms' })}
+                  hitSlop={8}
+                >
+                  <Text style={styles.phoneUnverified}>
+                    Non confirmé · <Text style={styles.phoneVerifyLink}>Confirmer par SMS</Text>
+                  </Text>
+                </Pressable>
+              )
+            ) : null}
+          </InfoRow>
           {ville ? <InfoRow icon="location-outline" label="Ville" value={ville} /> : null}
           <InfoRow icon="shield-checkmark-outline" label="Rôle" value={roleLabel} />
           {enterprise.raison_sociale ? (
             <InfoRow icon="business-outline" label="Entreprise" value={enterprise.raison_sociale} />
           ) : null}
+          <Pressable onPress={() => navigation.navigate('Abonnement')} accessibilityRole="button">
+            <InfoRow
+              icon="diamond-outline"
+              label="Abonnement"
+              value={isPremium ? 'Premium' : 'Standard'}
+            >
+              <Text style={styles.phoneVerifyLink}>
+                {isPremium ? 'Gérer mon abonnement' : 'Passer Premium avec Orange Money'}
+              </Text>
+            </InfoRow>
+          </Pressable>
         </View>
 
         <View style={styles.formBlock}>
@@ -915,6 +945,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  phoneVerified: { marginTop: 2, fontSize: 12, fontWeight: '600', color: colors.success },
+  phoneUnverified: { marginTop: 2, fontSize: 12, color: colors.warning || '#b45309' },
+  phoneVerifyLink: { fontWeight: '700', color: colors.primary },
   infoIcon: {
     width: 36,
     height: 36,

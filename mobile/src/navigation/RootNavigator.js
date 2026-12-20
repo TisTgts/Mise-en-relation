@@ -39,6 +39,7 @@ import MessageThreadScreen from '../screens/shared/MessageThreadScreen';
 import MessagesScreen from '../screens/common/MessagesScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 import PrivacyScreen from '../screens/common/PrivacyScreen';
+import AbonnementScreen from '../screens/common/AbonnementScreen';
 
 const AuthStack = createNativeStackNavigator();
 const ClientTab = createBottomTabNavigator();
@@ -255,6 +256,7 @@ function AppStacks({ role }) {
       <RootStack.Screen name="PrestationDetail" component={PrestationDetailScreen} options={{ title: 'Prestation' }} />
       <RootStack.Screen name="CollaborationDetail" component={CollaborationDetailScreen} options={{ title: 'Collaboration' }} />
       <RootStack.Screen name="MessageThread" component={MessageThreadScreen} options={{ headerShown: false }} />
+      <RootStack.Screen name="Abonnement" component={AbonnementScreen} options={{ title: 'Mon abonnement' }} />
       <RootStack.Screen
         name="Privacy"
         component={PrivacyScreen}

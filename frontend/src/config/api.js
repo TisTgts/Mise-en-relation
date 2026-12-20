@@ -13,6 +13,8 @@ export const API_ENDPOINTS = {
     PASSWORD_RESET_CONFIRM: `${API_BASE_URL}/accounts/password-reset/confirm/`,
     EMAIL_CONFIRMATION: `${API_BASE_URL}/accounts/email-confirmation/`,
     EMAIL_CONFIRMATION_CONFIRM: `${API_BASE_URL}/accounts/email-confirmation/confirm/`,
+    PHONE_VERIFICATION: `${API_BASE_URL}/accounts/phone-verification/`,
+    PHONE_VERIFICATION_CONFIRM: `${API_BASE_URL}/accounts/phone-verification/confirm/`,
   },
   
   // Users et profils
@@ -28,6 +30,15 @@ export const API_ENDPOINTS = {
     TOGGLE_STATUS: (userId) => `${API_BASE_URL}/accounts/super-admin/users/${userId}/toggle-status/`,
     COUNTRY: `${API_BASE_URL}/accounts/super-admin/country/`,
     HEALTH: `${API_BASE_URL}/accounts/super-admin/health/`,
+  },
+
+  // Abonnements Premium et paiements Orange Money
+  PAYMENTS: {
+    MON_ABONNEMENT: `${API_BASE_URL}/payments/mon-abonnement/`,
+    ORANGE_MONEY: `${API_BASE_URL}/payments/orange-money/`,
+    ADMIN_PLANS: `${API_BASE_URL}/payments/admin/plans/`,
+    ADMIN_PLAN: (id) => `${API_BASE_URL}/payments/admin/plans/${id}/`,
+    ADMIN_PAIEMENTS: `${API_BASE_URL}/payments/admin/paiements/`,
   },
 
   // Configuration publique (pays actif)

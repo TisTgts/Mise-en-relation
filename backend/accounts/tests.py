@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -11,7 +11,13 @@ from rest_framework.test import APIClient
 from django.core import mail
 
 from accounts.client_premium import client_can_self_launch_matching
-from accounts.models import EmailConfirmationCode, ProfileClient, ProfileFournisseur
+from accounts.models import (
+    EmailConfirmationCode,
+    PhoneVerificationCode,
+    ProfileClient,
+    ProfileFournisseur,
+)
+from accounts.sms import normalize_phone
 
 
 User = get_user_model()
@@ -230,3 +236,81 @@ class EmailFlowTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("réinitialisation", mail.outbox[0].subject.lower())
+
+
+@override_settings(SMS_BACKEND="console", SMS_DEFAULT_PHONE_PREFIX="+228")
+class PhoneVerificationTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client_api = APIClient()
+        self.user = User.objects.create_user(
+            username="sms_user",
+            email="sms_user@example.com",
+            password="TestPass123!!",
+            type_utilisateur="client",
+            telephone="90 12 34 56",
+        )
+        self.client_api.force_authenticate(self.user)
+
+    def _request_code(self, **data):
+        return self.client_api.post(reverse("phone_verification_request"), data, format="json")
+
+    def _confirm(self, code):
+        return self.client_api.post(
+            reverse("phone_verification_confirm"), {"code": code}, format="json"
+        )
+
+    def test_normalisation_du_numero(self):
+        self.assertEqual(normalize_phone("90 12 34 56"), "+22890123456")
+        self.assertEqual(normalize_phone("+226 70 00 00 00"), "+22670000000")
+        self.assertEqual(normalize_phone("0022890123456"), "+22890123456")
+        self.assertEqual(normalize_phone("12"), "")
+
+    def test_code_sms_confirme_le_compte_et_envoie_la_bienvenue(self):
+        response = self._request_code()
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        verification = PhoneVerificationCode.objects.get(user=self.user)
+        self.assertEqual(verification.telephone, "+22890123456")
+
+        mail.outbox.clear()
+        confirm = self._confirm(verification.code)
+        self.assertEqual(confirm.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.telephone_verifie)
+        self.assertTrue(self.user.est_verifie)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_mauvais_code_refuse_puis_bloque(self):
+        self._request_code()
+        for _ in range(5):
+            response = self._confirm("000000")
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(PhoneVerificationCode.objects.filter(user=self.user).exists())
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.telephone_verifie)
+
+    def test_renvoi_trop_rapide_refuse(self):
+        self.assertEqual(self._request_code().status_code, status.HTTP_200_OK)
+        self.assertEqual(self._request_code().status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+    def test_nouveau_numero_remplace_le_numero_du_compte(self):
+        response = self._request_code(telephone="+226 70 11 22 33")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.telephone, "+226 70 11 22 33")
+        verification = PhoneVerificationCode.objects.get(user=self.user)
+        self.assertEqual(verification.telephone, "+22670112233")
+
+    def test_changer_de_numero_retire_la_verification(self):
+        self.user.telephone_verifie = True
+        self.user.save()
+        response = self.client_api.patch(
+            reverse("current_user"), {"telephone": "91 00 00 00"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.telephone_verifie)
+
+    def test_anonyme_refuse(self):
+        response = APIClient().post(reverse("phone_verification_request"), {}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

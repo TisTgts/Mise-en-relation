@@ -5,6 +5,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { API_ENDPOINTS } from '../../../config/api';
 import Toast from '../../../components/Toast';
+import PhoneVerificationStatus from '../../../components/PhoneVerificationStatus';
 import EmplacementField, { normalizeEmplacement } from '../../../components/forms/EmplacementField';
 import { messageFromPayload } from '../../../utils/apiErrors';
 
@@ -365,6 +366,7 @@ const MonProfil = () => {
                       className="w-full rounded-lg border border-slate-300 py-2 pl-10 pr-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100"
                     />
                   </div>
+                  {!editing ? <PhoneVerificationStatus user={user} /> : null}
                 </div>
               </div>
             </div>
@@ -440,7 +442,10 @@ const MonProfil = () => {
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-slate-600">
-                    Standard = bonus matching de base. Premium = bonus plus élevé (activation prochaine).
+                    Standard = bonus matching de base. Premium = vos prestations sont mises en avant.{' '}
+                    <Link to="/fournisseur/abonnement" className="font-semibold text-indigo-600 hover:text-indigo-700">
+                      {formData.abonnement_type === 'premium' ? 'Gérer mon abonnement' : 'Passer Premium'}
+                    </Link>
                   </p>
                   {(formData.abonnement_debut || formData.abonnement_fin) && (
                     <p className="mt-1 text-xs text-slate-500">

@@ -144,6 +144,21 @@ export async function confirmEmail(email, code) {
   return data;
 }
 
+export async function requestPhoneVerification(telephone) {
+  const { data } = await apiClient.post(
+    API_ENDPOINTS.AUTH.PHONE_VERIFICATION,
+    telephone ? { telephone: telephone.trim() } : {}
+  );
+  return data;
+}
+
+export async function confirmPhone(code) {
+  const { data } = await apiClient.post(API_ENDPOINTS.AUTH.PHONE_VERIFICATION_CONFIRM, {
+    code: String(code).trim(),
+  });
+  return data;
+}
+
 export async function registerPushToken(token, platform) {
   if (!token) return null;
   const { data } = await apiClient.post(API_ENDPOINTS.AUTH.PUSH_TOKEN, {

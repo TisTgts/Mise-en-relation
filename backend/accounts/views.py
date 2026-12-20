@@ -10,6 +10,8 @@ from accounts.throttling import (
     EmailCodeRateThrottle,
     LoginRateThrottle,
     RegisterRateThrottle,
+    SmsCodeRateThrottle,
+    SmsConfirmRateThrottle,
     TokenRefreshRateThrottle,
 )
 from .models import ProfileClient, ProfileFournisseur, DevicePushToken
@@ -20,6 +22,7 @@ from .email_confirmation import (
 )
 from .mail import expose_dev_codes
 from .password_reset import confirm_password_reset, request_password_reset
+from .phone_verification import confirm_phone, request_phone_verification
 from .serializers import (
     UserRegistrationSerializer,
     UserLoginSerializer,
@@ -354,6 +357,47 @@ def email_confirmation_confirm(request):
     if user is not None:
         payload['user'] = UserProfileSerializer(user).data
     return Response(payload, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+@throttle_classes([SmsCodeRateThrottle])
+def phone_verification_request(request):
+    """Envoie un code OTP par SMS au numéro du compte (ou au numéro fourni)."""
+    ok, payload = request_phone_verification(
+        request.user,
+        request.data.get('telephone', ''),
+    )
+    if not ok:
+        code = (
+            status.HTTP_429_TOO_MANY_REQUESTS
+            if payload.get('retry_after')
+            else status.HTTP_400_BAD_REQUEST
+        )
+        return Response(payload, status=code)
+    request.user.refresh_from_db()
+    payload['user'] = UserProfileSerializer(request.user).data
+    return Response(payload, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+@throttle_classes([SmsConfirmRateThrottle])
+def phone_verification_confirm(request):
+    """Valide le code SMS : confirme le téléphone et active le compte."""
+    ok, message = confirm_phone(request.user, request.data.get('code', ''))
+    if not ok:
+        return Response({'error': message}, status=status.HTTP_400_BAD_REQUEST)
+    request.user.refresh_from_db()
+    return Response(
+        {
+            'message': message,
+            'est_verifie': True,
+            'telephone_verifie': True,
+            'user': UserProfileSerializer(request.user).data,
+        },
+        status=status.HTTP_200_OK,
+    )
 
 
 @api_view(['POST', 'DELETE'])
