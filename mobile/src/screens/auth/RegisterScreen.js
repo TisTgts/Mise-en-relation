@@ -74,10 +74,10 @@ export default function RegisterScreen({ navigation }) {
       hapticSuccess();
       if (result.needsLogin) {
         clearError();
-        showToast('Compte créé — connectez-vous pour continuer.', 'success');
+        showToast('Compte créé. Connectez-vous pour continuer.', 'success');
         navigation.navigate('Login', { email: form.email.trim() });
       } else if (result.emailConfirmationRequired) {
-        showToast(result.message || 'Compte créé — confirmez votre e-mail.', 'success');
+        showToast(result.message || 'Compte créé. Confirmez votre e-mail.', 'success');
         // La session est active : l'écran Auth disparaît ; on ouvre ConfirmEmail sur la pile app.
         setTimeout(() => {
           const { navigationRef } = require('../../navigation/RootNavigator');

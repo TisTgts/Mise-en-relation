@@ -366,7 +366,7 @@ export default function PrestationCreateScreen({ navigation }) {
           <View style={styles.summary}>
             <Text style={styles.summaryTitle}>Récapitulatif</Text>
             <Text style={styles.summaryLine}>
-              {form.type_prestation || categoryName(selectedCat) || '—'} · {form.intitule || 'Sans titre'}
+              {form.type_prestation || categoryName(selectedCat) || '-'} · {form.intitule || 'Sans titre'}
             </Text>
             <Text style={styles.summaryLine}>
               {TARIF_LABELS[form.mode_tarification]}

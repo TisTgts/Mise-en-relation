@@ -153,15 +153,15 @@ const TransactionDetail = () => {
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <div className="rounded-lg bg-slate-50 p-4">
                 <p className="text-xs uppercase tracking-wide text-slate-500">Client</p>
-                <p className="mt-1 flex items-center gap-2 text-sm font-medium text-slate-900"><FiUser className="h-4 w-4 text-slate-400" />{transaction.client_nom || '—'}</p>
-                <p className="mt-2 text-sm text-slate-600">{transaction.besoin_intitule || '—'}</p>
+                <p className="mt-1 flex items-center gap-2 text-sm font-medium text-slate-900"><FiUser className="h-4 w-4 text-slate-400" />{transaction.client_nom || '-'}</p>
+                <p className="mt-2 text-sm text-slate-600">{transaction.besoin_intitule || '-'}</p>
               </div>
               <div className="rounded-lg bg-slate-50 p-4">
                 <p className="text-xs uppercase tracking-wide text-slate-500">Prestation</p>
-                <p className="mt-1 text-sm font-medium text-slate-900">{transaction.prestation_intitule || '—'}</p>
+                <p className="mt-1 text-sm font-medium text-slate-900">{transaction.prestation_intitule || '-'}</p>
                 <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
                   <FiCalendar className="h-4 w-4 text-slate-400" />
-                  {transaction.created_at ? new Date(transaction.created_at).toLocaleString('fr-FR') : '—'}
+                  {transaction.created_at ? new Date(transaction.created_at).toLocaleString('fr-FR') : '-'}
                 </p>
               </div>
             </div>

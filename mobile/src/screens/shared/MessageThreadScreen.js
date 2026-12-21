@@ -226,7 +226,7 @@ export default function MessageThreadScreen({ navigation, route }) {
   const headerTitle =
     collabTitle ||
     (tx ? pickTransactionTitle(tx, role) : null) ||
-    `Collaboration #${transactionId || '—'}`;
+    `Collaboration #${transactionId || '-'}`;
   const headerPartner =
     partnerName ||
     (tx

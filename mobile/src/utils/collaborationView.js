@@ -33,7 +33,7 @@ function formatPersonName(entity) {
 }
 
 function pickPartnerName(tx, role) {
-  if (!tx) return '—';
+  if (!tx) return '-';
   if (role === 'fournisseur') {
     return (
       tx.client_nom ||
@@ -51,16 +51,16 @@ function pickPartnerName(tx, role) {
 }
 
 export function labelTransactionStatut(statut) {
-  return TX_STATUT_LABELS[statut] || statut || '—';
+  return TX_STATUT_LABELS[statut] || statut || '-';
 }
 
 export function labelDevisStatut(statut) {
-  return DEVIS_STATUT_LABELS[statut] || statut || '—';
+  return DEVIS_STATUT_LABELS[statut] || statut || '-';
 }
 
 /** Titre principal d'une collaboration (aligné web). */
 export function pickTransactionTitle(tx, role = 'client') {
-  if (!tx) return '—';
+  if (!tx) return '-';
   const besoin = pickNestedLabel(tx, 'besoin_intitule', 'besoin');
   const presta = pickNestedLabel(tx, 'prestation_intitule', 'prestation');
 

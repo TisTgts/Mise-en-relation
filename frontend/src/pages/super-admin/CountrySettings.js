@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FiGlobe, FiCheck, FiRefreshCw, FiAlertTriangle, FiMapPin, FiDollarSign, FiPhone } from 'react-icons/fi';
+import { FiGlobe, FiCheck, FiRefreshCw, FiAlertTriangle, FiMapPin, FiPhone } from 'react-icons/fi';
+import FcfaIcon from '../../components/icons/FcfaIcon';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import superAdminService from '../../services/superAdminService';
 import Toast from '../../components/Toast';
@@ -140,7 +141,7 @@ const CountrySettings = () => {
         <h2 className="text-sm font-semibold text-slate-900">Ce que le pays contrôle</h2>
         <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 text-sm text-slate-600">
           <li className="flex items-center gap-2"><FiMapPin className="h-4 w-4 text-fuchsia-500" /> Villes & quartiers</li>
-          <li className="flex items-center gap-2"><FiDollarSign className="h-4 w-4 text-fuchsia-500" /> Devise (FCFA…)</li>
+          <li className="flex items-center gap-2"><FcfaIcon className="h-4 w-4 text-fuchsia-500" /> Devise (FCFA…)</li>
           <li className="flex items-center gap-2"><FiPhone className="h-4 w-4 text-fuchsia-500" /> Indicatif téléphonique</li>
         </ul>
       </div>

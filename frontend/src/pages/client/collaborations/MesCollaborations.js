@@ -95,9 +95,9 @@ const MesCollaborations = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- ?created= une fois au montage
 
   const formatDate = (value) => {
-    if (!value) return '—';
+    if (!value) return '-';
     const t = new Date(value).getTime();
-    return Number.isNaN(t) ? '—' : new Date(value).toLocaleDateString('fr-FR');
+    return Number.isNaN(t) ? '-' : new Date(value).toLocaleDateString('fr-FR');
   };
 
   const filteredAndSortedCollaborations = collaborations
@@ -622,7 +622,7 @@ const MesCollaborations = () => {
                           <p className="font-medium text-gray-900">{selectedCollaboration.fournisseur?.nom}</p>
                           <div className="flex items-center mt-1 text-sm text-gray-600">
                             <FiStar className="mr-1 h-3 w-3 text-yellow-400" />
-                            {selectedCollaboration.fournisseur?.note_moyenne ?? '—'}
+                            {selectedCollaboration.fournisseur?.note_moyenne ?? '-'}
                           </div>
                           {selectedCollaboration.fournisseur?.email ? (
                             <div className="text-sm text-gray-600">

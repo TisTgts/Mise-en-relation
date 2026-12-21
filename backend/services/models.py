@@ -622,7 +622,7 @@ class Avis(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f'Avis {self.note}/5 — transaction #{self.transaction_id}'
+        return f'Avis {self.note}/5, transaction #{self.transaction_id}'
     
     @property
     def is_read(self):

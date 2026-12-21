@@ -35,7 +35,7 @@ function InfoRow({ icon, label, value }) {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.infoLabel}>{label}</Text>
-        <Text style={styles.infoValue}>{value || '—'}</Text>
+        <Text style={styles.infoValue}>{value || '-'}</Text>
       </View>
     </View>
   );

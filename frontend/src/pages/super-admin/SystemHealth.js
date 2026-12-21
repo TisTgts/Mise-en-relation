@@ -27,7 +27,7 @@ const STATUS_META = {
 };
 
 const fmtUptime = (s) => {
-  if (s == null) return '—';
+  if (s == null) return '-';
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
@@ -190,7 +190,7 @@ const SystemHealth = () => {
                 <td className="px-4 py-2.5 text-right text-slate-500">{e.max_ms} ms</td>
                 <td className="px-4 py-2.5 text-center">
                   <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${statusColor(e.last_status)}`}>
-                    {e.last_status || '—'}
+                    {e.last_status || '-'}
                   </span>
                 </td>
               </tr>
@@ -214,7 +214,7 @@ const SystemHealth = () => {
               <p className="text-xs font-semibold uppercase tracking-wide text-white/80">Santé de la plateforme</p>
               <h1 className="text-2xl font-bold">{meta.label}</h1>
               <p className="mt-0.5 text-sm text-white/80">
-                {lastUpdate ? `Mis à jour à ${lastUpdate.toLocaleTimeString('fr-FR')}` : '—'}
+                {lastUpdate ? `Mis à jour à ${lastUpdate.toLocaleTimeString('fr-FR')}` : '-'}
               </p>
             </div>
           </div>

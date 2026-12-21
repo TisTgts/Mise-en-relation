@@ -3,12 +3,12 @@ from django.db import migrations
 FORMULES = [
     {
         'cible': 'client',
-        'nom': 'Premium Client — 12 mois',
+        'nom': 'Premium Client (12 mois)',
         'description': 'Lancez vous-même le matching de vos besoins, sans attendre un administrateur.',
     },
     {
         'cible': 'fournisseur',
-        'nom': 'Premium Fournisseur — 12 mois',
+        'nom': 'Premium Fournisseur (12 mois)',
         'description': 'Vos prestations sont mises en avant dans les résultats de matching.',
     },
 ]

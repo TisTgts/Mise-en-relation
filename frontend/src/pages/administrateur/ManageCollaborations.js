@@ -75,10 +75,10 @@ export default function ManageCollaborations() {
                 filtered.map((r) => (
                   <tr key={r.id} className="hover:bg-slate-50/80">
                     <td className="px-4 py-3 text-slate-700">{r.id}</td>
-                    <td className="px-4 py-3 text-slate-900">{r.besoin_intitule || '—'}</td>
-                    <td className="px-4 py-3 text-slate-700">{r.client_nom || '—'}</td>
-                    <td className="px-4 py-3 text-slate-700">{r.fournisseur_nom || '—'}</td>
-                    <td className="px-4 py-3 text-slate-700">{r.statut || '—'}</td>
+                    <td className="px-4 py-3 text-slate-900">{r.besoin_intitule || '-'}</td>
+                    <td className="px-4 py-3 text-slate-700">{r.client_nom || '-'}</td>
+                    <td className="px-4 py-3 text-slate-700">{r.fournisseur_nom || '-'}</td>
+                    <td className="px-4 py-3 text-slate-700">{r.statut || '-'}</td>
                     <td className="px-4 py-3 text-right">
                       <Link
                         to={`/admin/collaborations/${r.id}/workspace`}

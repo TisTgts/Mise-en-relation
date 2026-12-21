@@ -22,7 +22,7 @@ import adminService from '../../services/adminService';
 import Toast from '../../components/Toast';
 
 const truncateCell = (text, max = 48) => {
-  if (text == null || text === '') return '—';
+  if (text == null || text === '') return '-';
   const s = String(text);
   return s.length <= max ? s : `${s.slice(0, max)}…`;
 };
@@ -60,7 +60,7 @@ function ProviderProfileModal({ open, onClose }) {
     <div className="border-b border-slate-100 py-2 sm:grid sm:grid-cols-3 sm:gap-3">
       <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
       <dd className="mt-0.5 text-sm text-slate-900 sm:col-span-2 sm:mt-0 whitespace-pre-wrap break-words">
-        {value == null || value === '' ? '—' : String(value)}
+        {value == null || value === '' ? '-' : String(value)}
       </dd>
     </div>
   );
@@ -115,7 +115,7 @@ function ServiceDetailModal({ open, onClose, onOpenProviderProfile, providerLoad
     <div className="border-b border-slate-100 py-2 sm:grid sm:grid-cols-3 sm:gap-3">
       <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
       <dd className="mt-0.5 text-sm text-slate-900 sm:col-span-2 sm:mt-0 whitespace-pre-wrap break-words">
-        {value == null || value === '' ? '—' : String(value)}
+        {value == null || value === '' ? '-' : String(value)}
       </dd>
     </div>
   );
@@ -159,9 +159,9 @@ function ServiceDetailModal({ open, onClose, onOpenProviderProfile, providerLoad
                 {row('Catégories couvertes', data.categories.join(', '))}
                 {row(
                   'Fourchette globale',
-                  data.globalTarifText || '—'
+                  data.globalTarifText || '-'
                 )}
-                {row('Zones d’intervention couvertes', (data.zones || []).join(', ') || '—')}
+                {row('Zones d’intervention couvertes', (data.zones || []).join(', ') || '-')}
                 <div className="grid grid-cols-2 gap-3 py-3 md:grid-cols-4">
                   <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                     <p className="text-xs uppercase tracking-wide text-slate-500">Fournisseurs</p>
@@ -202,19 +202,19 @@ function ServiceDetailModal({ open, onClose, onOpenProviderProfile, providerLoad
                         <tbody className="divide-y divide-slate-100 bg-white">
                           {data.offers.map((offer) => (
                             <tr key={offer.id}>
-                              <td className="px-3 py-2 text-slate-800">{offer.fournisseur_nom || '—'}</td>
-                              <td className="px-3 py-2 text-slate-700">{offer.intitule || '—'}</td>
+                              <td className="px-3 py-2 text-slate-800">{offer.fournisseur_nom || '-'}</td>
+                              <td className="px-3 py-2 text-slate-700">{offer.intitule || '-'}</td>
                               <td className="max-w-[18rem] px-3 py-2 text-slate-700" title={offer.description}>
                                 {truncateCell(offer.description, 80)}
                               </td>
                               <td className="px-3 py-2 text-slate-700">
                                 {offer.tarif_min != null || offer.tarif_max != null
-                                  ? `${offer.tarif_min != null ? Number(offer.tarif_min).toLocaleString('fr-FR') : '—'} – ${offer.tarif_max != null ? Number(offer.tarif_max).toLocaleString('fr-FR') : '—'} FCFA`
-                                  : '—'}
+                                  ? `${offer.tarif_min != null ? Number(offer.tarif_min).toLocaleString('fr-FR') : '-'} – ${offer.tarif_max != null ? Number(offer.tarif_max).toLocaleString('fr-FR') : '-'} FCFA`
+                                  : '-'}
                               </td>
-                              <td className="px-3 py-2 text-slate-700">{offer.mode_tarification || '—'}</td>
+                              <td className="px-3 py-2 text-slate-700">{offer.mode_tarification || '-'}</td>
                               <td className="px-3 py-2 text-slate-700">
-                                {offer.disponibilite_debut ? adminService.formatDate(offer.disponibilite_debut) : '—'} {'->'} {offer.disponibilite_fin ? adminService.formatDate(offer.disponibilite_fin) : '—'}
+                                {offer.disponibilite_debut ? adminService.formatDate(offer.disponibilite_debut) : '-'} {'->'} {offer.disponibilite_fin ? adminService.formatDate(offer.disponibilite_fin) : '-'}
                               </td>
                               <td className="px-3 py-2 text-slate-700">{adminService.formatServiceStatus(offer.statut)}</td>
                               <td className="px-3 py-2 text-slate-700">
@@ -285,9 +285,9 @@ function ServiceDetailModal({ open, onClose, onOpenProviderProfile, providerLoad
                           </button>
                         </div>
                         <div className="mt-2 grid gap-2 text-xs text-slate-700 md:grid-cols-3">
-                          <p><span className="font-medium">Tarifs:</span> {provider.minTarif != null ? `${provider.minTarif.toLocaleString('fr-FR')} - ${provider.maxTarif.toLocaleString('fr-FR')} FCFA` : '—'}</p>
-                          <p><span className="font-medium">Zones:</span> {Array.from(provider.zones).join(', ') || '—'}</p>
-                          <p><span className="font-medium">Prestations:</span> {provider.offres.map((o) => o.intitule).filter(Boolean).slice(0, 2).join(' | ') || '—'}</p>
+                          <p><span className="font-medium">Tarifs:</span> {provider.minTarif != null ? `${provider.minTarif.toLocaleString('fr-FR')} - ${provider.maxTarif.toLocaleString('fr-FR')} FCFA` : '-'}</p>
+                          <p><span className="font-medium">Zones:</span> {Array.from(provider.zones).join(', ') || '-'}</p>
+                          <p><span className="font-medium">Prestations:</span> {provider.offres.map((o) => o.intitule).filter(Boolean).slice(0, 2).join(' | ') || '-'}</p>
                         </div>
                       </div>
                     ))}
@@ -305,14 +305,14 @@ function ServiceDetailModal({ open, onClose, onOpenProviderProfile, providerLoad
                 {row(
                   'Tarification',
                   data.tarif_min != null || data.tarif_max != null
-                    ? `${data.tarif_min?.toLocaleString?.('fr-FR') ?? '—'} – ${data.tarif_max?.toLocaleString?.('fr-FR') ?? '—'} FCFA`
+                    ? `${data.tarif_min?.toLocaleString?.('fr-FR') ?? '-'} – ${data.tarif_max?.toLocaleString?.('fr-FR') ?? '-'} FCFA`
                     : null
                 )}
                 {row('Statut', adminService.formatServiceStatus(data.statut))}
                 {row('Zones', Array.isArray(data.zones_intervention) ? data.zones_intervention.join(', ') : data.zones_intervention)}
                 {row(
                   'Disponibilité',
-                  `${data.disponibilite_debut ? adminService.formatDate(data.disponibilite_debut) : '—'} → ${data.disponibilite_fin ? adminService.formatDate(data.disponibilite_fin) : '—'}`
+                  `${data.disponibilite_debut ? adminService.formatDate(data.disponibilite_debut) : '-'} → ${data.disponibilite_fin ? adminService.formatDate(data.disponibilite_fin) : '-'}`
                 )}
                 {row('Créée le', data.created_at ? new Date(data.created_at).toLocaleString('fr-FR') : null)}
               </>
@@ -794,8 +794,8 @@ const ManageServices = () => {
                           <td className="px-4 py-3 text-gray-600">{truncateCell(p.categorie_nom, 24)}</td>
                           <td className="whitespace-nowrap px-4 py-3 tabular-nums text-gray-700">
                             {p.tarif_min != null || p.tarif_max != null
-                              ? `${p.tarif_min != null ? Number(p.tarif_min).toLocaleString('fr-FR') : '—'} – ${p.tarif_max != null ? Number(p.tarif_max).toLocaleString('fr-FR') : '—'} FCFA`
-                              : '—'}
+                              ? `${p.tarif_min != null ? Number(p.tarif_min).toLocaleString('fr-FR') : '-'} – ${p.tarif_max != null ? Number(p.tarif_max).toLocaleString('fr-FR') : '-'} FCFA`
+                              : '-'}
                           </td>
                           <td className="px-4 py-3">
                             <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${statusPillClass(p.statut)}`}>
@@ -845,7 +845,7 @@ const ManageServices = () => {
                       <tr key={typeGroup.type} className="hover:bg-gray-50/80">
                         <td className="px-4 py-3 font-medium text-gray-900">{typeGroup.type}</td>
                         <td className="max-w-[14rem] px-4 py-3 text-gray-700" title={typeGroup.categories.join(', ')}>
-                          {truncateCell(typeGroup.categories.join(', ') || '—', 60)}
+                          {truncateCell(typeGroup.categories.join(', ') || '-', 60)}
                         </td>
                         <td className="px-4 py-3 text-gray-700">
                           {typeGroup.offers.length} <span className="text-gray-400">({typeGroup.actifs} actives)</span>
@@ -928,7 +928,7 @@ const ManageServices = () => {
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-800">
-                          {demande.budget != null ? `${Number(demande.budget).toLocaleString('fr-FR')} FCFA` : '—'}
+                          {demande.budget != null ? `${Number(demande.budget).toLocaleString('fr-FR')} FCFA` : '-'}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
                           <span
@@ -938,7 +938,7 @@ const ManageServices = () => {
                           </span>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-gray-600">
-                          {demande.date_limite ? adminService.formatDate(demande.date_limite) : '—'}
+                          {demande.date_limite ? adminService.formatDate(demande.date_limite) : '-'}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-right">
                           <div className="flex flex-wrap justify-end gap-1">

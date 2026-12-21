@@ -46,7 +46,7 @@ function clientTxNotification(tx) {
     return {
       ...base,
       title: 'Validation administrateur',
-      subtitle: `Transaction #${tx.id} — décision en attente`,
+      subtitle: `Transaction #${tx.id} : décision en attente`,
       dotClass: 'bg-amber-500',
     };
   }
@@ -145,7 +145,7 @@ export function buildNotificationItems(user, messages, transactions) {
         id: 'messages-unread',
         kind: 'messages',
         title: 'Messages non lus',
-        subtitle: `${unread.length} message(s) — ${latest.expediteur_nom || 'Contact'}`,
+        subtitle: `${unread.length} message(s) de ${latest.expediteur_nom || 'Contact'}`,
         href: latest.transaction != null ? `${messagesLink}?transaction=${latest.transaction}` : messagesLink,
         dotClass: 'bg-indigo-500',
         sortAt: new Date(latest.created_at).getTime(),
@@ -174,7 +174,7 @@ export function buildNotificationItems(user, messages, transactions) {
           id: `admin-tx-${tx.id}`,
           kind: 'admin_validation',
           title: 'Validation transaction',
-          subtitle: `#${tx.id} — ${tx.besoin_intitule || 'Besoin'}`,
+          subtitle: `#${tx.id} : ${tx.besoin_intitule || 'Besoin'}`,
           href: '/admin/transactions',
           dotClass: 'bg-rose-500',
           sortAt: new Date(

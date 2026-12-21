@@ -67,9 +67,9 @@ const parseList = (data) => {
 };
 
 const formatZones = (zones) => {
-  if (!zones) return '—';
-  if (Array.isArray(zones)) return zones.length ? zones.slice(0, 3).join(', ') : '—';
-  return '—';
+  if (!zones) return '-';
+  if (Array.isArray(zones)) return zones.length ? zones.slice(0, 3).join(', ') : '-';
+  return '-';
 };
 
 const ClientDashboard = () => {
@@ -270,7 +270,7 @@ const ClientDashboard = () => {
           <div>
             <h1 className="text-3xl font-bold text-gray-900">Tableau de bord</h1>
             <p className="text-gray-600 mt-1">
-              Bienvenue{user?.first_name ? `, ${user.first_name}` : ''} — suivez vos besoins et vos collaborations.
+              Bienvenue{user?.first_name ? `, ${user.first_name}` : ''} . Suivez vos besoins et vos collaborations.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start">
@@ -521,7 +521,7 @@ const ClientDashboard = () => {
                               </span>
                               <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">
                                 <FiMapPin className="h-3 w-3 shrink-0" />
-                                <span className="truncate">{b.lieu_intervention || '—'}</span>
+                                <span className="truncate">{b.lieu_intervention || '-'}</span>
                               </p>
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 align-top">
@@ -639,7 +639,7 @@ const ClientDashboard = () => {
                               {truncateText(tx.besoin_intitule || `Besoin #${tx.besoin}`, 36)}
                             </td>
                             <td className="max-w-[9rem] px-3 py-2 align-middle text-gray-800">
-                              {truncateText(tx.fournisseur_nom || '—', 28)}
+                              {truncateText(tx.fournisseur_nom || '-', 28)}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 align-middle text-right tabular-nums text-gray-900">
                               {formatMoneyFcfa(tx.prix_final)}
@@ -696,15 +696,15 @@ const ClientDashboard = () => {
                               <p className="mt-0.5 text-xs text-gray-500 line-clamp-2">{p.description}</p>
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 align-top text-gray-700">
-                              {p.categorie_nom || '—'}
+                              {p.categorie_nom || '-'}
                             </td>
                             <td className="max-w-[9rem] px-3 py-2 align-top text-gray-800">
-                              {truncateText(p.fournisseur_nom || '—', 24)}
+                              {truncateText(p.fournisseur_nom || '-', 24)}
                             </td>
                             <td className="whitespace-nowrap px-3 py-2 align-top text-right tabular-nums text-gray-900">
                               {p.tarif_min != null || p.tarif_max != null
-                                ? `${p.tarif_min != null ? Number(p.tarif_min).toLocaleString('fr-FR') : '—'} – ${p.tarif_max != null ? Number(p.tarif_max).toLocaleString('fr-FR') : '—'}`
-                                : '—'}
+                                ? `${p.tarif_min != null ? Number(p.tarif_min).toLocaleString('fr-FR') : '-'} – ${p.tarif_max != null ? Number(p.tarif_max).toLocaleString('fr-FR') : '-'}`
+                                : '-'}
                             </td>
                             <td className="max-w-[8rem] px-3 py-2 align-top text-xs text-gray-500">
                               <span className="inline-flex items-start gap-1">

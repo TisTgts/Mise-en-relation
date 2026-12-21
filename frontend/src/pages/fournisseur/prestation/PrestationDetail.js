@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { FiArrowLeft, FiEdit, FiTrash2, FiCalendar, FiMapPin, FiDollarSign, FiUser, FiTag, FiCheck, FiX } from 'react-icons/fi';
+import { FiArrowLeft, FiEdit, FiTrash2, FiCalendar, FiMapPin, FiUser, FiTag, FiCheck, FiX } from 'react-icons/fi';
+import FcfaIcon from '../../../components/icons/FcfaIcon';
 import prestationsService from '../../../services/prestationsService';
 import Toast from '../../../components/Toast';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -242,14 +243,14 @@ const PrestationDetail = () => {
                   <h3 className="text-sm font-medium text-gray-900 mb-3">Tarification</h3>
                   <div className="space-y-2">
                     <div className="flex items-center">
-                      <FiDollarSign className="h-5 w-5 text-gray-400 mr-3" />
+                      <FcfaIcon className="h-5 w-5 text-gray-400 mr-3" />
                       <div>
                         <p className="text-sm font-medium text-gray-900">Mode</p>
                         <p className="text-sm text-gray-600">{getTarificationText(prestation.mode_tarification)}</p>
                       </div>
                     </div>
                     <div className="flex items-center">
-                      <FiDollarSign className="h-5 w-5 text-gray-400 mr-3" />
+                      <FcfaIcon className="h-5 w-5 text-gray-400 mr-3" />
                       <div>
                         <p className="text-sm font-medium text-gray-900">Tarifs</p>
                         <p className="text-sm text-gray-600">

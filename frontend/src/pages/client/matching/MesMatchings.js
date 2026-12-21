@@ -139,7 +139,7 @@ const MesMatchings = () => {
             </p>
             <h1 className="mt-1 text-2xl font-bold text-slate-900">Mes matchings</h1>
             <p className="mt-1 text-sm text-slate-600">
-              Besoins publiés en phase de matching — consultez les correspondances et choisissez un
+              Besoins publiés en phase de matching. Consultez les correspondances et choisissez un
               fournisseur.
             </p>
           </div>
@@ -249,7 +249,7 @@ const MesMatchings = () => {
                       {count}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-900">
-                      {bestScore != null ? `${bestScore.toFixed(2)} / 100` : '—'}
+                      {bestScore != null ? `${bestScore.toFixed(2)} / 100` : '-'}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">
                       {formatDateShort(lastAt)}

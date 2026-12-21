@@ -130,7 +130,7 @@ export default function LoginScreen({ navigation, route }) {
 
           {__DEV__ && DEMO_ACCOUNTS.length > 0 ? (
             <View style={styles.demoBlock}>
-              <Text style={styles.demoLabel}>Emails démo (dev) — mot de passe dans README</Text>
+              <Text style={styles.demoLabel}>Emails démo (dev) : mot de passe dans le README</Text>
               <View style={styles.demoRow}>
                 {DEMO_ACCOUNTS.map((account) => (
                   <Pressable

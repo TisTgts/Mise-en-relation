@@ -19,13 +19,13 @@ import {
 
 function normalizeTransaction(tx) {
   const prestationLabel =
-    tx.prestation_intitule ?? tx.prestation?.intitule ?? (tx.prestation ? `#${tx.prestation}` : '—');
+    tx.prestation_intitule ?? tx.prestation?.intitule ?? (tx.prestation ? `#${tx.prestation}` : '-');
   const besoinLabel =
-    tx.besoin_intitule ?? tx.besoin?.intitule ?? (tx.besoin ? `#${tx.besoin}` : '—');
+    tx.besoin_intitule ?? tx.besoin?.intitule ?? (tx.besoin ? `#${tx.besoin}` : '-');
   const lieu = tx.besoin?.lieu_intervention ?? '';
   const categorie = tx.prestation?.categorie?.nom ?? '';
   const fournisseurLabel =
-    tx.fournisseur_nom ?? tx.fournisseur?.username ?? tx.fournisseur?.email ?? '—';
+    tx.fournisseur_nom ?? tx.fournisseur?.username ?? tx.fournisseur?.email ?? '-';
   const email = tx.fournisseur?.email ?? '';
 
   return {

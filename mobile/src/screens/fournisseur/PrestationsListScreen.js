@@ -62,7 +62,7 @@ function formatTarif(item) {
 }
 
 function PrestationItem({ item, onView, onOpenMenu }) {
-  const category = item.categorie_nom || item.categorie?.nom || item.type_service || '—';
+  const category = item.categorie_nom || item.categorie?.nom || item.type_service || '-';
   const zones = Array.isArray(item.zones_intervention)
     ? item.zones_intervention.join(', ')
     : item.lieu_intervention || 'À préciser';

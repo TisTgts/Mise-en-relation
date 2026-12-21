@@ -107,10 +107,10 @@ const CASE_STUDY = {
     },
     {
       label: 'Suivi jusqu’à la réception',
-      detail: 'La transaction est suivie étape par étape : démarrage, avancement, livraison — transparence pour les deux parties.',
+      detail: 'La transaction est suivie étape par étape : démarrage, avancement, livraison. Transparence pour les deux parties.',
     },
   ],
-  outcome: 'Chantier terminé à temps, boutique rouverte avec une vitrine refaite — Fatimata recommande la plateforme à deux collègues commerçants.',
+  outcome: 'Chantier terminé à temps, boutique rouverte avec une vitrine refaite. Fatimata recommande la plateforme à deux collègues commerçants.',
 };
 
 const WHY_JOIN = {
@@ -212,7 +212,7 @@ const Services = () => {
               <p className="mt-4 inline-flex items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
                 <FiCompass className="h-4 w-4 shrink-0" aria-hidden />
                 « {highlightQuery} »
-                {highlightedId ? ' — mis en avant dans la liste' : ''}
+                {highlightedId ? ' (mis en avant dans la liste)' : ''}
               </p>
             )}
 
@@ -343,7 +343,7 @@ const Services = () => {
                 </p>
                 <h2 className="mt-4 text-2xl font-bold leading-tight sm:text-3xl">{CASE_STUDY.title}</h2>
                 <p className="mt-4 text-indigo-100">
-                  <strong className="text-white">{CASE_STUDY.client}</strong> — {CASE_STUDY.need}
+                  <strong className="text-white">{CASE_STUDY.client}</strong> : {CASE_STUDY.need}
                 </p>
                 <p className="mt-6 rounded-xl bg-white/10 p-4 text-sm leading-relaxed text-indigo-50">
                   <FiTarget className="mb-2 inline h-5 w-5 text-amber-300" /> Résultat : {CASE_STUDY.outcome}
@@ -375,7 +375,7 @@ const Services = () => {
           <div className="text-center">
             <h2 className="text-3xl font-bold text-slate-900">Pourquoi rejoindre {APP_NAME} ?</h2>
             <p className="mx-auto mt-3 max-w-2xl text-lg text-slate-600">
-              Une seule plateforme pour publier, matcher, échanger et suivre — que vous cherchiez ou que vous proposiez.
+              Une seule plateforme pour publier, matcher, échanger et suivre, que vous cherchiez ou que vous proposiez.
             </p>
           </div>
 

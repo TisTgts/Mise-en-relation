@@ -21,15 +21,15 @@ export const DEVIS_STATUT_LABELS = {
 };
 
 export function labelModeBudget(mode) {
-  return MODE_BUDGET_LABELS[mode] || mode || '—';
+  return MODE_BUDGET_LABELS[mode] || mode || '-';
 }
 
 export function labelModeTarification(mode) {
-  return MODE_TARIFICATION_LABELS[mode] || mode || '—';
+  return MODE_TARIFICATION_LABELS[mode] || mode || '-';
 }
 
 export function labelDevisStatut(statut) {
-  return DEVIS_STATUT_LABELS[statut] || statut || '—';
+  return DEVIS_STATUT_LABELS[statut] || statut || '-';
 }
 
 /** Besoin sur devis ou prestation sur devis → flux devis obligatoire. */

@@ -424,7 +424,7 @@ class Command(BaseCommand):
                 )
                 prix_final = devis_montant if devis_statut == "accepte_client" else None
                 devis_desc = (
-                    f"Devis détaillé pour « {besoin.intitule} » — "
+                    f"Devis détaillé pour « {besoin.intitule} » : "
                     f"prestataire {prestation.fournisseur.get_full_name() or prestation.fournisseur.username}, "
                     f"délai estimé 5 à 10 jours ouvrés."
                 )
@@ -472,7 +472,7 @@ class Command(BaseCommand):
         self.stdout.write("Types créés (modèle / PDF) :")
         for code, label in User.TYPES_UTILISATEUR:
             names = ", ".join(sorted(u.username for u in by_type[code]))
-            self.stdout.write(f"  - {code} ({label}) : {names or '—'}")
+            self.stdout.write(f"  - {code} ({label}) : {names or '-'}")
         self.stdout.write(f"  - Administrateur principal : {admin.username}")
         self.stdout.write(f"  - Catégories : {CategorieService.objects.count()}")
         self.stdout.write(f"  - Prestations : {Prestation.objects.count()}")

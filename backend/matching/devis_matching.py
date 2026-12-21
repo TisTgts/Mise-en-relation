@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from services.models import Besoin, Message, Prestation, TransactionService
 
-NOTIFICATION_SUBJECT = "Le client vous a choisi — devis à proposer"
+NOTIFICATION_SUBJECT = "Le client vous a choisi : devis à proposer"
 
 
 def besoin_requires_quote(besoin):

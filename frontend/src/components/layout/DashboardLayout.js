@@ -22,7 +22,7 @@ const DashboardLayout = ({ children }) => {
   };
 
   useEffect(() => {
-    document.title = `${APP_NAME} — Tableau de bord`;
+    document.title = `${APP_NAME} | Tableau de bord`;
   }, []);
 
   // Fermer le sidebar sur mobile quand on resize

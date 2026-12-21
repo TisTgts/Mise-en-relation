@@ -50,13 +50,13 @@ class UserListView(generics.ListAPIView):
     ordering = ['-date_joined']
 
 class ProviderListView(generics.ListAPIView):
-    """Liste publique des fournisseurs — sans email / téléphone."""
+    """Liste publique des fournisseurs, sans email / téléphone."""
     queryset = ProfileFournisseur.objects.select_related('user').all()
     serializer_class = PublicProfileFournisseurSerializer
     permission_classes = [permissions.AllowAny]
 
 class ClientProviderListView(generics.ListAPIView):
-    """Liste des clients (auth requise) — sans email / téléphone."""
+    """Liste des clients (auth requise), sans email / téléphone."""
     queryset = ProfileClient.objects.select_related('user').all()
     serializer_class = PublicProfileClientSerializer
     permission_classes = [permissions.IsAuthenticated]

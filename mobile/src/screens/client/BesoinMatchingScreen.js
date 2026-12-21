@@ -161,7 +161,7 @@ export default function BesoinMatchingScreen({ route, navigation }) {
                 prestation_id: prestationId,
               });
               hapticSuccess();
-              showToast(res.awaiting_quote ? 'Match confirmé — devis en attente.' : 'Collaboration créée.');
+              showToast(res.awaiting_quote ? 'Match confirmé, devis en attente.' : 'Collaboration créée.');
               const txId = res.transaction_id || res.transaction?.id;
               if (txId) navigation.replace('CollaborationDetail', { id: txId });
               else navigation.navigate('CollabTab');

@@ -5,23 +5,24 @@ export function formatLieuIntervention({ ville, quartier, adresse } = {}) {
   if (ville?.trim()) parts.push(ville.trim());
   if (quartier?.trim()) {
     if (parts.length) {
-      return `${parts[0]} — ${quartier.trim()}`;
+      return `${parts[0]} - ${quartier.trim()}`;
     }
     parts.push(quartier.trim());
   }
   if (adresse?.trim() && !quartier?.trim()) {
     parts.push(adresse.trim());
   }
-  return parts.join(' — ') || '';
+  return parts.join(' - ') || '';
 }
 
 export function parseLieuIntervention(text) {
   if (!text || typeof text !== 'string') {
     return { ville: '', quartier: '', adresse: '' };
   }
-  const parts = text.split('—').map((s) => s.trim()).filter(Boolean);
+  // Accepte l'ancien séparateur (tiret long) et le nouveau (tiret simple entouré d'espaces).
+  const parts = text.split(/\s+[—-]\s+|\s*—\s*/).map((s) => s.trim()).filter(Boolean);
   if (parts.length >= 2) {
-    return { ville: parts[0], quartier: parts[1], adresse: parts.slice(2).join(' — ') };
+    return { ville: parts[0], quartier: parts[1], adresse: parts.slice(2).join(' - ') };
   }
   return { ville: parts[0] || '', quartier: '', adresse: '' };
 }

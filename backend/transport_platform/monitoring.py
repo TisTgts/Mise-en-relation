@@ -3,7 +3,7 @@ Collecte en mémoire des métriques de trafic API.
 
 Objectif : donner au super administrateur une vue « santé » de la plateforme
 (volume de requêtes, taux d'erreur, latence par endpoint, dernières erreurs)
-sans dépendance externe — avec ventilation web / mobile via en-tête X-Client-App.
+sans dépendance externe, avec ventilation web / mobile via en-tête X-Client-App.
 
 Limites : les compteurs vivent dans le process (remis à zéro au redémarrage) et
 sont propres à chaque worker en production multi-process. C'est volontaire :

@@ -8,7 +8,6 @@ import adminService from '../../services/adminService';
 import {
   FiUsers,
   FiBriefcase,
-  FiDollarSign,
   FiSettings,
   FiBarChart,
   FiActivity,
@@ -21,6 +20,7 @@ import {
   FiChevronRight,
   FiExternalLink,
 } from 'react-icons/fi';
+import FcfaIcon from '../../components/icons/FcfaIcon';
 import Toast from '../../components/Toast';
 import {
   PieChart,
@@ -568,7 +568,7 @@ const AdminDashboard = () => {
                   label: 'Revenus',
                   value: `${(stats.transactions?.total_revenu || 0).toLocaleString('fr-FR')} FCFA`,
                   hint: `${stats.transactions?.total_transactions ?? 0} transactions`,
-                  icon: FiDollarSign,
+                  icon: FcfaIcon,
                   accent: 'border-l-amber-500',
                 },
               ].map((card) => (
@@ -601,7 +601,7 @@ const AdminDashboard = () => {
                   Contrôle opérationnel
                 </h3>
                 <p className="mt-1 text-sm text-slate-600">
-                  Files transactions alignées sur les filtres de la page Transactions — ouvrez la liste préfiltrée en un
+                  Files transactions alignées sur les filtres de la page Transactions. Ouvrez la liste préfiltrée en un
                   clic.
                 </p>
               </div>
@@ -853,7 +853,7 @@ const AdminDashboard = () => {
               <div>
                 <h3 className="text-base font-semibold text-slate-900">Sélection manuelle</h3>
                 <p className="mt-1 text-sm text-slate-600">
-                  Cochez des besoins puis lancez le matching — une exécution regroupe toutes les paires calculées.
+                  Cochez des besoins puis lancez le matching : une exécution regroupe toutes les paires calculées.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -935,7 +935,7 @@ const AdminDashboard = () => {
                           {b.statut}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-slate-600">{b.categorie_nom || '—'}</td>
+                      <td className="px-3 py-2 text-slate-600">{b.categorie_nom || '-'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -971,9 +971,9 @@ const AdminDashboard = () => {
                         <tr key={run.id} className="bg-white">
                           <td className="px-3 py-2 font-mono text-slate-800">{run.id}</td>
                           <td className="px-3 py-2 text-slate-600">
-                            {run.lance_le ? new Date(run.lance_le).toLocaleString('fr-FR') : '—'}
+                            {run.lance_le ? new Date(run.lance_le).toLocaleString('fr-FR') : '-'}
                           </td>
-                          <td className="px-3 py-2 text-slate-700">{run.lance_par_username || '—'}</td>
+                          <td className="px-3 py-2 text-slate-700">{run.lance_par_username || '-'}</td>
                           <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-900">
                             {run.nombre_correspondances}
                           </td>
@@ -1042,7 +1042,7 @@ const AdminDashboard = () => {
               {selectedMatchingDetail && !loadingMatchingDetail && (
                 <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Détail — réf. {selectedMatchingDetail.id}
+                    Détail, réf. {selectedMatchingDetail.id}
                   </p>
                   <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-white p-3 text-[11px] leading-relaxed text-slate-700 ring-1 ring-slate-100">
                     {JSON.stringify(selectedMatchingDetail, null, 2)}

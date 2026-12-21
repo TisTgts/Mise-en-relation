@@ -496,7 +496,7 @@ const MessagesInbox = ({
                           {t.transactionId ? `#${t.transactionId}` : 'Libre'}
                         </span>
                         <span className="truncate text-xs text-slate-500">
-                          {t.lastPreview || '—'}
+                          {t.lastPreview || '-'}
                         </span>
                       </span>
                     </span>

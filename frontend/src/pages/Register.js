@@ -495,8 +495,8 @@ const Register = () => {
       formSubtitle={registerSubtitle}
       features={[
         { icon: FiLayers, title: 'Parcours guidé', description: 'Informations regroupées par intention.' },
-        { icon: FiCheckCircle, title: 'Client — 2 étapes', description: 'Identité puis sécurisation du compte.' },
-        { icon: FiCheckCircle, title: 'Fournisseur — 3 étapes', description: 'Compte, prestations et zones.' },
+        { icon: FiCheckCircle, title: 'Client : 2 étapes', description: 'Identité puis sécurisation du compte.' },
+        { icon: FiCheckCircle, title: 'Fournisseur : 3 étapes', description: 'Compte, prestations et zones.' },
       ]}
       alternateLink={
         <p className="text-sm text-slate-600">
@@ -557,7 +557,7 @@ const Register = () => {
               </div>
               {(searchParams.get('type') === 'client' || searchParams.get('type') === 'fournisseur') && (
                 <p className="text-xs text-slate-500">
-                  Une suggestion de profil vient de la page d&apos;accueil — vous pouvez choisir l&apos;autre type
+                  Une suggestion de profil vient de la page d&apos;accueil. Vous pouvez choisir l&apos;autre type
                   ci-dessus.
                 </p>
               )}
@@ -576,7 +576,7 @@ const Register = () => {
               </button>
 
               <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 px-4 py-3 text-sm text-indigo-900">
-                <strong>Étape 1 sur 2</strong> — Identité et contact
+                <strong>Étape 1 sur 2 :</strong> Identité et contact
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -688,7 +688,7 @@ const Register = () => {
               </button>
 
               <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 px-4 py-3 text-sm text-indigo-900">
-                <strong>Étape 2 sur 2</strong> — Sécurité du compte
+                <strong>Étape 2 sur 2 :</strong> Sécurité du compte
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
@@ -955,7 +955,7 @@ const Register = () => {
           {phase === 'fournisseur-prestations' && (
             <form className="space-y-6" onSubmit={submitPrestations}>
               <p className="text-sm text-slate-600">
-                Étape 2 — Pour chaque ligne, choisissez une <strong>catégorie</strong> puis une{' '}
+                Étape 2 : pour chaque ligne, choisissez une <strong>catégorie</strong> puis une{' '}
                 <strong>sous-catégorie</strong>, et décrivez la prestation. Vous pouvez en ajouter plusieurs.
               </p>
 
@@ -1000,7 +1000,7 @@ const Register = () => {
                             value={row.categorieId}
                             onChange={(e) => updateLine(row.key, { categorieId: e.target.value })}
                           >
-                            <option value="">— Choisir —</option>
+                            <option value="">Choisir...</option>
                             {categories.map((c) => (
                               <option key={c.id} value={c.id}>
                                 {c.nom}
@@ -1020,16 +1020,16 @@ const Register = () => {
                               const nomSous = getSousCategorieNom(cat, sousId);
                               updateLine(row.key, {
                                 sousCategorieId: sousId,
-                                intitule: nomSous ? `${cat?.nom || ''} — ${nomSous}` : row.intitule,
+                                intitule: nomSous ? `${cat?.nom || ''} - ${nomSous}` : row.intitule,
                               });
                             }}
                           >
                             <option value="">
                               {!row.categorieId
-                                ? '— Choisir une catégorie —'
+                                ? 'Choisir une catégorie...'
                                 : sousList.length === 0
-                                  ? '— Aucune sous-catégorie —'
-                                  : '— Choisir —'}
+                                  ? 'Aucune sous-catégorie'
+                                  : 'Choisir...'}
                             </option>
                             {sousList.map((sc) => (
                               <option key={sc.id} value={sc.id}>
@@ -1098,7 +1098,7 @@ const Register = () => {
           {phase === 'fournisseur-profil' && (
             <form className="space-y-5" onSubmit={submitProfilFournisseur}>
               <p className="text-sm text-slate-600">
-                Étape 3 — Complétez les informations de structure (facultatif mais recommandé). Vous pourrez tout
+                Étape 3 : complétez les informations de structure (facultatif mais recommandé). Vous pourrez tout
                 modifier depuis votre espace fournisseur.
               </p>
 
@@ -1163,7 +1163,7 @@ const Register = () => {
                   <div>
                     <p className="text-sm font-semibold text-slate-800">Géolocalisation (à part)</p>
                     <p className="mt-1 text-xs text-slate-600">
-                      Point GPS précis de l’appareil (WGS84), enregistré dans <strong>emplacement</strong> du profil —
+                      Point GPS précis de l’appareil (WGS84), enregistré dans <strong>emplacement</strong> du profil :
                       {COPY.zones_geo_note || 'indépendant des zones couvertes'} HTTPS ou localhost requis pour le navigateur.
                     </p>
                   </div>

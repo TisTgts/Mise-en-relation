@@ -706,7 +706,7 @@ const MonProfil = () => {
                 <FiBriefcase className="mr-3 mt-0.5 h-5 w-5 text-slate-400" />
                 <div>
                   <p className="text-sm font-medium text-slate-900">Raison sociale</p>
-                  <p className="text-sm text-slate-600">{profileForm.raison_sociale || '—'}</p>
+                  <p className="text-sm text-slate-600">{profileForm.raison_sociale || '-'}</p>
                 </div>
               </div>
             </div>

@@ -29,7 +29,7 @@ def send_confirmation_email(user: User) -> str:
     brand = brand_context()
     send_templated_email(
         user.email,
-        f"{brand['app_name']} — confirmez votre inscription",
+        f"{brand['app_name']} : confirmez votre inscription",
         "email_confirmation",
         {
             "first_name": user.first_name or "",

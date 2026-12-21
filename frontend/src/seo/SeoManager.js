@@ -10,7 +10,7 @@ const DEFAULT_DESCRIPTION = `${APP_NAME} met en relation clients et prestataires
 
 const PUBLIC_PAGES = {
   '/': {
-    title: `${APP_NAME} – Trouvez le bon prestataire de services au ${COUNTRY_NAME}`,
+    title: `${APP_NAME} | Trouvez le bon prestataire de services au ${COUNTRY_NAME}`,
     description: DEFAULT_DESCRIPTION,
   },
   '/services': {

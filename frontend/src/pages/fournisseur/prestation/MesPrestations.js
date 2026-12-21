@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FiPlus, FiEdit, FiTrash2, FiEye, FiDollarSign, FiStar, FiTrendingUp, FiFilter, FiMapPin, FiBriefcase, FiChevronDown } from 'react-icons/fi';
+import { FiPlus, FiEdit, FiTrash2, FiEye, FiStar, FiTrendingUp, FiFilter, FiMapPin, FiBriefcase, FiChevronDown } from 'react-icons/fi';
+import FcfaIcon from '../../../components/icons/FcfaIcon';
 import { useAuth } from '../../../contexts/AuthContext';
 import prestationsService from '../../../services/prestationsService';
 import categoriesService from '../../../services/categoriesService';
@@ -311,7 +312,7 @@ const MesPrestations = () => {
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Revenu de base</p>
               <p className="text-xl font-bold text-violet-700">{formatMoneyFcfa(stats.revenuTotal)}</p>
             </div>
-            <FiDollarSign className="h-7 w-7 text-violet-500" />
+            <FcfaIcon className="h-7 w-7 text-violet-500" />
           </div>
         </div>
       </div>

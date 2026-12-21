@@ -68,7 +68,7 @@ def request_password_reset(email: str):
     brand = brand_context()
     send_templated_email(
         user.email,
-        f"{brand['app_name']} — code de réinitialisation",
+        f"{brand['app_name']} : code de réinitialisation",
         "password_reset",
         {
             "first_name": user.first_name or "",

@@ -6,14 +6,14 @@ export function unwrapList(data) {
 }
 
 export function formatMoney(value, suffix = 'FCFA') {
-  if (value == null || value === '') return '—';
+  if (value == null || value === '') return '-';
   const n = Number(value);
   if (Number.isNaN(n)) return String(value);
   return `${n.toLocaleString('fr-FR')} ${suffix}`;
 }
 
 export function formatDate(value) {
-  if (!value) return '—';
+  if (!value) return '-';
   try {
     return new Date(value).toLocaleDateString('fr-FR', {
       day: 'numeric',

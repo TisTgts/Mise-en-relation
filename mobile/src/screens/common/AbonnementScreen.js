@@ -32,7 +32,7 @@ const STATUT_COLORS = {
 };
 
 const formatFcfa = (value) => `${Number(value || 0).toLocaleString('fr-FR')} FCFA`;
-const formatDate = (value) => (value ? new Date(value).toLocaleDateString('fr-FR') : '—');
+const formatDate = (value) => (value ? new Date(value).toLocaleDateString('fr-FR') : '-');
 
 export default function AbonnementScreen() {
   const { user, updateUser } = useAuth();
