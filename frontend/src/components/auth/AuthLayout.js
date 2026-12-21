@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import AppBrand from '../AppBrand';
 import AuthPageTabs from './AuthPageTabs';
-import { APP_NAME, APP_INITIALS, APP_TAGLINE } from '../../config/branding';
+import { APP_NAME, APP_LOGO_URL, APP_TAGLINE } from '../../config/branding';
 
 /**
  * Mise en page login / inscription :
@@ -61,9 +61,12 @@ const AuthLayout = ({
 
             <div className="relative">
               <Link to="/" className="inline-flex items-center gap-2.5 transition hover:opacity-90">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-xs font-bold ring-1 ring-white/20">
-                  {APP_INITIALS}
-                </div>
+                <img
+                  src={APP_LOGO_URL}
+                  alt=""
+                  aria-hidden
+                  className="h-9 w-9 rounded-full object-cover ring-2 ring-white/30"
+                />
                 <div>
                   <p className="font-bold leading-tight">{APP_NAME}</p>
                   <p className="text-[11px] text-indigo-200">{APP_TAGLINE}</p>

@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
 Write-Host ""
-Write-Host "=== Toghinis Mobile — Release ($Profile) ===" -ForegroundColor Cyan
+Write-Host "=== Weozon Mobile — Release ($Profile) ===" -ForegroundColor Cyan
 Write-Host "  API     : https://toghinis.com/api" -ForegroundColor Gray
 Write-Host "  Env     : production (HTTPS strict)" -ForegroundColor Gray
 Write-Host "  Package : com.toghinis.mobile" -ForegroundColor Gray

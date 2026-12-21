@@ -451,7 +451,7 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.orbB} />
 
           <Animated.View style={{ opacity: fade, transform: [{ translateY: slide }] }}>
-            <Text style={styles.brand}>Toghinis</Text>
+            <Text style={styles.brand}>Weozon</Text>
             <Text style={styles.heroEyebrow}>Mon compte</Text>
 
             <View style={styles.identity}>

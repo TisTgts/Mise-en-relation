@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 def brand_context():
     """Infos affichées dans les e-mails (marque, liens, support)."""
-    app_name = getattr(settings, "APP_NAME", "AppName") or "AppName"
+    app_name = getattr(settings, "APP_NAME", "Weozon") or "Weozon"
     frontend = (getattr(settings, "FRONTEND_URL", "") or "").rstrip("/")
     support = getattr(settings, "EMAIL_REPLY_TO", "") or getattr(
         settings, "DEFAULT_FROM_EMAIL", ""

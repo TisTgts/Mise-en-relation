@@ -12,7 +12,7 @@ const localNetworkExceptions = {
 
 export default {
   expo: {
-    name: IS_DEV_VARIANT ? 'Toghinis Dev' : 'Toghinis',
+    name: IS_DEV_VARIANT ? 'Weozon Dev' : 'Weozon',
     slug: 'toghinis-mobile',
     version: '0.2.0',
     orientation: 'portrait',
@@ -85,16 +85,16 @@ export default {
         'expo-location',
         {
           locationWhenInUsePermission:
-            'Autoriser Toghinis à utiliser votre position pour localiser votre profil et vos besoins.',
+            'Autoriser Weozon à utiliser votre position pour localiser votre profil et vos besoins.',
         },
       ],
       [
         'expo-image-picker',
         {
           photosPermission:
-            'Autoriser Toghinis à accéder à vos photos pour envoyer des pièces jointes.',
+            'Autoriser Weozon à accéder à vos photos pour envoyer des pièces jointes.',
           cameraPermission:
-            "Autoriser Toghinis à utiliser l'appareil photo pour envoyer des photos.",
+            "Autoriser Weozon à utiliser l'appareil photo pour envoyer des photos.",
         },
       ],
       [

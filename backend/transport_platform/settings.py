@@ -204,7 +204,7 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_TIMEOUT = env.int("EMAIL_TIMEOUT", default=20)
 
 # Marque et adresses d'envoi (adapter par plateforme .net / .com)
-APP_NAME = env("APP_NAME", default="Toghinis")
+APP_NAME = env("APP_NAME", default="Weozon")
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")
 DEFAULT_FROM_EMAIL = env(
     "DEFAULT_FROM_EMAIL",

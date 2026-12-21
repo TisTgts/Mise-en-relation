@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -29,10 +30,8 @@ export function BootstrapScreen() {
   return (
     <View style={styles.bootstrap}>
       <Animated.View style={{ opacity: fade, transform: [{ scale }], alignItems: 'center' }}>
-        <View style={styles.bootstrapLogo}>
-          <Ionicons name="hand-left-outline" size={36} color="#fff" />
-        </View>
-        <Text style={styles.bootstrapBrand}>Toghinis</Text>
+        <Image source={require('../../assets/logo.png')} style={styles.bootstrapLogo} />
+        <Text style={styles.bootstrapBrand}>Weozon</Text>
         <Text style={styles.bootstrapTagline}>Mise en relation simple et locale</Text>
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 32 }} />
       </Animated.View>
@@ -81,7 +80,7 @@ export function Screen({ children, style, edges = ['top', 'left', 'right'] }) {
 
 /** En-tête listes / onglets — style mobile (titre large + méta + FAB optionnel). */
 export function PageHeader({
-  eyebrow = 'Toghinis',
+  eyebrow = 'Weozon',
   title,
   meta,
   onAdd,
@@ -105,7 +104,7 @@ export function PageHeader({
 }
 
 /** Alias : même look que PageHeader (plus de bandeau dégradé). */
-export function HeroHeader({ title, subtitle, right, eyebrow = 'Toghinis', onAdd, addLabel }) {
+export function HeroHeader({ title, subtitle, right, eyebrow = 'Weozon', onAdd, addLabel }) {
   return (
     <View style={styles.heroCompat}>
       <PageHeader
@@ -664,12 +663,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   bootstrapLogo: {
-    width: 72,
-    height: 72,
-    borderRadius: 22,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 88,
+    height: 88,
     marginBottom: spacing.md,
   },
   bootstrapBrand: {

@@ -1,4 +1,4 @@
-# Déployer Toghinis sur toghinis.com
+# Déployer Weozon sur toghinis.com
 
 Branche Git : **`deploy/toghinis-com`**
 
@@ -9,7 +9,7 @@ Cette branche coexiste avec **toghinis.net** (`feature/code`) sur le **même VPS
 | | toghinis.net | toghinis.com |
 |--|--------------|--------------|
 | Branche | `feature/code` | `deploy/toghinis-com` |
-| Nom affiché | AppName | **Toghinis** |
+| Nom affiché | AppName | **Weozon** |
 | Couleurs | Bleu / indigo | **Ambre / orange** |
 | Dossier VPS | `/var/www/plateforme` | `/var/www/plateforme-com` |
 | Gunicorn | port 8000 | port **8001** |

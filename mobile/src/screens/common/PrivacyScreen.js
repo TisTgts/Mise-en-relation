@@ -44,7 +44,7 @@ export default function PrivacyScreen({ navigation }) {
         }}
       >
         <Text style={styles.lead}>
-          Résumé de la façon dont Toghinis traite vos données dans l’application mobile.
+          Résumé de la façon dont Weozon traite vos données dans l’application mobile.
         </Text>
         {SECTIONS.map((s) => (
           <View key={s.title} style={styles.card}>

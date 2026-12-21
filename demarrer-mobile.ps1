@@ -1,4 +1,4 @@
-# Demarrage mobile Toghinis (Expo SDK 54 — compatible Expo Go store)
+# Demarrage mobile Weozon (Expo SDK 54 — compatible Expo Go store)
 #
 #   powershell -ExecutionPolicy Bypass -File demarrer-mobile.ps1
 #   powershell -ExecutionPolicy Bypass -File demarrer-mobile.ps1 -Web
@@ -19,7 +19,7 @@ $Root = $PSScriptRoot
 $MobileDir = Join-Path $Root "mobile"
 
 Write-Host ""
-Write-Host "=== Toghinis Mobile (Expo SDK 54) ===" -ForegroundColor Cyan
+Write-Host "=== Weozon Mobile (Expo SDK 54) ===" -ForegroundColor Cyan
 Write-Host ""
 
 if (-not (Test-Path $MobileDir)) {
