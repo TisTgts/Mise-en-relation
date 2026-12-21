@@ -23,7 +23,7 @@ const STATUT_STYLES = {
 };
 
 export const formatFcfa = (value) => `${Number(value || 0).toLocaleString('fr-FR')} FCFA`;
-export const formatDate = (value) => (value ? new Date(value).toLocaleDateString('fr-FR') : '—');
+export const formatDate = (value) => (value ? new Date(value).toLocaleDateString('fr-FR') : '-');
 
 const inputClass =
   'w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500';

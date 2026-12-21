@@ -1,4 +1,4 @@
-# Mise en relation — Plateforme AppName
+# Mise en relation — Plateforme Yèèla
 
 Plateforme web pour mettre en relation **clients** (besoins) et **fournisseurs** (prestations), avec **matching automatique**, administration et statistiques.
 

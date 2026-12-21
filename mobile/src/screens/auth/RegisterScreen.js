@@ -74,10 +74,10 @@ export default function RegisterScreen({ navigation }) {
       hapticSuccess();
       if (result.needsLogin) {
         clearError();
-        showToast('Compte créé — connectez-vous pour continuer.', 'success');
+        showToast('Compte créé. Connectez-vous pour continuer.', 'success');
         navigation.navigate('Login', { email: form.email.trim() });
       } else if (result.emailConfirmationRequired) {
-        showToast(result.message || 'Compte créé — confirmez votre e-mail.', 'success');
+        showToast(result.message || 'Compte créé. Confirmez votre e-mail.', 'success');
         // La session est active : l'écran Auth disparaît ; on ouvre ConfirmEmail sur la pile app.
         setTimeout(() => {
           const { navigationRef } = require('../../navigation/RootNavigator');
@@ -115,7 +115,7 @@ export default function RegisterScreen({ navigation }) {
           <View style={styles.header}>
             <Image source={require('../../../assets/logo.png')} style={styles.logo} />
             <Text style={styles.brand}>Créer un compte</Text>
-            <Text style={styles.subtitle}>Rejoignez AppName en tant que client ou fournisseur.</Text>
+            <Text style={styles.subtitle}>Rejoignez Yèèla en tant que client ou fournisseur.</Text>
           </View>
 
           <View style={styles.form}>

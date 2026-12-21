@@ -1,4 +1,4 @@
-/** Palette AppName (.net) — bleu contemporain. */
+/** Palette Yèèla (.net) — bleu contemporain. */
 export const colors = {
   primary: '#1D4ED8',
   primaryDark: '#1E3A8A',
@@ -91,7 +91,7 @@ const STATUT_LABELS = {
 };
 
 export function labelStatut(value) {
-  if (!value) return '—';
+  if (!value) return '-';
   const key = String(value).toLowerCase();
   return STATUT_LABELS[key] || String(value).replace(/_/g, ' ');
 }

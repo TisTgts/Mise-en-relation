@@ -43,4 +43,4 @@ class MatchingRun(models.Model):
         verbose_name_plural = "Exécutions de matching"
 
     def __str__(self):
-        return f"Matching #{self.pk} — {self.lance_le:%Y-%m-%d %H:%M} ({len(self.correspondances or [])} correspondances)"
+        return f"Matching #{self.pk}, {self.lance_le:%Y-%m-%d %H:%M} ({len(self.correspondances or [])} correspondances)"

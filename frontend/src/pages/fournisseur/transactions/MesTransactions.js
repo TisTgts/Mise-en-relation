@@ -181,13 +181,13 @@ const MesTransactions = () => {
                         <div className="font-medium text-slate-900" title={transaction.prestation_intitule || transaction.prestation?.intitule}>
                           {truncateText(transaction.prestation_intitule || transaction.prestation?.intitule || `Prestation #${transaction.prestation}`, 38)}
                         </div>
-                        <div className="text-xs text-slate-500">{transaction.prestation?.categorie?.nom || '—'}</div>
+                        <div className="text-xs text-slate-500">{transaction.prestation?.categorie?.nom || '-'}</div>
                       </div>
                     </td>
                     <td className="max-w-[12rem] px-4 py-3 text-slate-800">
                       <div>
                         <div>{truncateText(transaction.besoin_intitule || transaction.besoin?.intitule || `Besoin #${transaction.besoin}`, 38)}</div>
-                        <div className="text-xs text-slate-500">{transaction.besoin?.lieu_intervention || '—'}</div>
+                        <div className="text-xs text-slate-500">{transaction.besoin?.lieu_intervention || '-'}</div>
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -195,7 +195,7 @@ const MesTransactions = () => {
                         <FiUser className="mr-1 h-4 w-4 text-slate-400" />
                         <div>
                           <div className="font-medium text-slate-900">
-                            {transaction.client_nom || '—'}
+                            {transaction.client_nom || '-'}
                           </div>
                         </div>
                       </div>

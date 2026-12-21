@@ -1,4 +1,4 @@
-# Demarrage mobile AppName / toghinis.net (Expo SDK 54 — compatible Expo Go store)
+﻿# Demarrage mobile Yèèla / toghinis.net (Expo SDK 54 — compatible Expo Go store)
 #
 #   powershell -ExecutionPolicy Bypass -File demarrer-mobile.ps1
 #   powershell -ExecutionPolicy Bypass -File demarrer-mobile.ps1 -Web
@@ -19,7 +19,7 @@ $Root = $PSScriptRoot
 $MobileDir = Join-Path $Root "mobile"
 
 Write-Host ""
-Write-Host "=== AppName Mobile (Expo SDK 54) ===" -ForegroundColor Cyan
+Write-Host "=== Yèèla Mobile (Expo SDK 54) ===" -ForegroundColor Cyan
 Write-Host ""
 
 if (-not (Test-Path $MobileDir)) {

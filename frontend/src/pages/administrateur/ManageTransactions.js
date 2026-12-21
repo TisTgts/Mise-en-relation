@@ -15,7 +15,7 @@ const statutLabel = (s) => {
     terminee: 'Terminée',
     annulee: 'Annulée',
   };
-  return map[s] || s || '—';
+  return map[s] || s || '-';
 };
 
 const adminValidationLabel = (s) => {
@@ -25,7 +25,7 @@ const adminValidationLabel = (s) => {
     acceptee: 'Acceptée admin',
     rejetee: 'Rejetée admin',
   };
-  return map[s] || s || '—';
+  return map[s] || s || '-';
 };
 
 const workflowBadge = (row) => {
@@ -62,7 +62,7 @@ const canAdminCloseTransaction = (r) =>
   r.validation_admin_statut !== 'en_attente' &&
   (!r.demande_validation_admin || r.validation_admin_statut === 'acceptee');
 
-const fmtDateTime = (v) => (v ? new Date(v).toLocaleString('fr-FR') : '—');
+const fmtDateTime = (v) => (v ? new Date(v).toLocaleString('fr-FR') : '-');
 
 const TransactionDetailModal = ({ row, onClose, decidingId, onAdminDecision, onAdminFinalize }) => {
   if (!row) return null;
@@ -103,11 +103,11 @@ const TransactionDetailModal = ({ row, onClose, decidingId, onAdminDecision, onA
             <dl className="mt-2 space-y-2 text-slate-800">
               <div>
                 <dt className="text-xs text-slate-500">Prestation</dt>
-                <dd className="font-medium">{row.prestation_intitule || '—'}</dd>
+                <dd className="font-medium">{row.prestation_intitule || '-'}</dd>
               </div>
               <div>
                 <dt className="text-xs text-slate-500">Besoin</dt>
-                <dd className="font-medium">{row.besoin_intitule || '—'}</dd>
+                <dd className="font-medium">{row.besoin_intitule || '-'}</dd>
               </div>
               {(row.prestation != null || row.besoin != null) && (
                 <div className="flex flex-wrap gap-4 text-xs text-slate-600">
@@ -122,11 +122,11 @@ const TransactionDetailModal = ({ row, onClose, decidingId, onAdminDecision, onA
             <dl className="mt-2 grid gap-2 text-slate-800 sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-slate-500">Fournisseur</dt>
-                <dd className="font-medium">{row.fournisseur_nom || '—'}</dd>
+                <dd className="font-medium">{row.fournisseur_nom || '-'}</dd>
               </div>
               <div>
                 <dt className="text-xs text-slate-500">Client</dt>
-                <dd className="font-medium">{row.client_nom || '—'}</dd>
+                <dd className="font-medium">{row.client_nom || '-'}</dd>
               </div>
             </dl>
           </section>
@@ -136,7 +136,7 @@ const TransactionDetailModal = ({ row, onClose, decidingId, onAdminDecision, onA
               <div>
                 <dt className="text-xs text-slate-500">Montant</dt>
                 <dd className="text-lg font-semibold tabular-nums text-slate-900">
-                  {row.prix_final != null ? `${Number(row.prix_final).toLocaleString('fr-FR')} FCFA` : '—'}
+                  {row.prix_final != null ? `${Number(row.prix_final).toLocaleString('fr-FR')} FCFA` : '-'}
                 </dd>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -453,10 +453,10 @@ const ManageTransactions = () => {
                       <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">{r.id}</td>
                       <td className="max-w-[min(28rem,55vw)] px-4 py-3 text-slate-900">
                         <p className="truncate font-medium" title={summaryTitle || undefined}>
-                          {r.prestation_intitule || '—'}
+                          {r.prestation_intitule || '-'}
                         </p>
                         <p className="truncate text-xs text-slate-600" title={r.besoin_intitule || undefined}>
-                          {r.besoin_intitule || '—'}
+                          {r.besoin_intitule || '-'}
                         </p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
@@ -465,7 +465,7 @@ const ManageTransactions = () => {
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums text-slate-900">
-                        {r.prix_final != null ? `${Number(r.prix_final).toLocaleString('fr-FR')}` : '—'}
+                        {r.prix_final != null ? `${Number(r.prix_final).toLocaleString('fr-FR')}` : '-'}
                         {r.prix_final != null && <span className="ml-1 text-xs font-normal text-slate-500">FCFA</span>}
                       </td>
                       <td className="px-4 py-3 text-right">

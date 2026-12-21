@@ -1,11 +1,6 @@
-export const APP_NAME = 'AppName';
+export const APP_NAME = 'Yèèla';
 export const APP_TAGLINE = 'Mise en relation de services';
-export const APP_CONTACT_EMAIL = 'contact@appname.bf';
+export const APP_CONTACT_EMAIL = 'contact@toghinis.net';
 
-/** Initiales dérivées du nom (ex. AppName → AN). Surchargez si besoin. */
-export const APP_INITIALS = (() => {
-  const caps = APP_NAME.match(/[A-Z]/g);
-  if (caps && caps.length >= 2) return caps.slice(0, 2).join('');
-  if (caps?.length === 1) return caps[0];
-  return APP_NAME.slice(0, 2).toUpperCase();
-})();
+/** Logo (dossier public/) : deux mains dans un rond bleu. */
+export const APP_LOGO_URL = `${process.env.PUBLIC_URL || ''}/logo192.png`;

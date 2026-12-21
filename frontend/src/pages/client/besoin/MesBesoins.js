@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { FiPlus, FiEdit, FiTrash2, FiEye, FiSearch, FiDollarSign, FiMapPin, FiClock, FiBriefcase, FiAlertCircle, FiChevronDown, FiX } from 'react-icons/fi';
+import { FiPlus, FiEdit, FiTrash2, FiEye, FiSearch, FiMapPin, FiClock, FiBriefcase, FiAlertCircle, FiChevronDown, FiX } from 'react-icons/fi';
+import FcfaIcon from '../../../components/icons/FcfaIcon';
 import demandesService from '../../../services/demandesService';
 import categoriesService from '../../../services/categoriesService';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -395,7 +396,7 @@ const MesBesoins = () => {
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Budget total</p>
               <p className="text-xl font-bold text-violet-700">{formatMoneyFcfa(filteredAndSortedDemandes.reduce((sum, d) => sum + Number(d.budget || 0), 0))}</p>
             </div>
-            <FiDollarSign className="h-7 w-7 text-violet-500" />
+            <FcfaIcon className="h-7 w-7 text-violet-500" />
           </div>
         </div>
       </div>
@@ -457,7 +458,7 @@ const MesBesoins = () => {
                         </div>
                         <div className="mt-1 flex items-center text-sm text-slate-500">
                           <FiMapPin className="mr-1 h-3 w-3" />
-                          {demande.lieu_intervention || '—'}
+                          {demande.lieu_intervention || '-'}
                         </div>
                       </div>
                     </td>

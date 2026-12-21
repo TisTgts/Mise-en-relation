@@ -44,7 +44,7 @@ const StepIndicator = ({ current, steps }) => (
       })}
     </div>
     <p className="mt-3 text-center text-xs text-slate-500 sm:hidden">
-      Étape {current} sur {steps.length} — {steps[current - 1]?.label}
+      Étape {current} sur {steps.length} : {steps[current - 1]?.label}
     </p>
   </div>
 );

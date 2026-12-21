@@ -353,10 +353,10 @@ const BesoinMatching = () => {
                         onChange={() => setSelectedPrestationId(s.prestation?.id ?? null)}
                       />
                     </td>
-                    <td className="px-4 py-3 text-slate-800">{s.prestation?.fournisseur_nom || '—'}</td>
+                    <td className="px-4 py-3 text-slate-800">{s.prestation?.fournisseur_nom || '-'}</td>
                     <td className="max-w-[20rem] px-4 py-3">
                       <p className="font-medium text-slate-900">{truncateText(s.prestation?.intitule, 52)}</p>
-                      <p className="text-xs text-slate-500">{s.prestation?.categorie_nom || '—'}</p>
+                      <p className="text-xs text-slate-500">{s.prestation?.categorie_nom || '-'}</p>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-slate-900">
                       {Number(s.score || 0).toFixed(2)} / 100
@@ -364,7 +364,7 @@ const BesoinMatching = () => {
                     <td className="whitespace-nowrap px-4 py-3 text-right text-slate-800">
                       {s.prestation
                         ? `${formatMoneyFcfa(s.prestation.tarif_min)} - ${formatMoneyFcfa(s.prestation.tarif_max)}`
-                        : '—'}
+                        : '-'}
                     </td>
                     <td className="px-4 py-3">
                       {s.quote?.match_requires_quote || matchRequiresQuote(s.besoin, s.prestation) ? (
@@ -414,10 +414,10 @@ const BesoinMatching = () => {
             <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0 flex-1">
                 <h2 className="text-xl font-bold text-slate-900">
-                  {selected.prestation?.fournisseur_nom || '—'}
+                  {selected.prestation?.fournisseur_nom || '-'}
                 </h2>
                 <p className="mt-0.5 text-sm font-medium text-slate-800">
-                  {selected.prestation?.intitule || '—'}
+                  {selected.prestation?.intitule || '-'}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2 text-xs">
                   <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-700">
@@ -533,7 +533,7 @@ const BesoinMatching = () => {
               <p className="mt-1 text-xs text-slate-600">
                 {requiresQuote
                   ? quoteAccepted
-                    ? 'Devis accepté — confirmez pour lancer la collaboration.'
+                    ? 'Devis accepté : confirmez pour lancer la collaboration.'
                     : quoteAwaitingClient
                       ? 'Le fournisseur a proposé un devis : acceptez-le ci-dessus pour continuer.'
                       : 'En le choisissant, le fournisseur recevra une demande de devis. La collaboration démarrera une fois le devis accepté.'
@@ -632,7 +632,7 @@ const BesoinMatching = () => {
                     >
                       <span className="text-slate-700">{label}</span>
                       <span className="font-semibold text-slate-900">
-                        {value != null ? `${Number(value).toFixed(2)} / 100` : '—'}
+                        {value != null ? `${Number(value).toFixed(2)} / 100` : '-'}
                       </span>
                     </div>
                   ))}
@@ -752,8 +752,8 @@ const BesoinMatching = () => {
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-slate-200 p-3">
                 <p className="text-xs uppercase tracking-wide text-slate-500">Contact</p>
-                <p className="mt-1 text-sm text-slate-800">{providerProfile.email || '—'}</p>
-                <p className="text-sm text-slate-800">{providerProfile.telephone || '—'}</p>
+                <p className="mt-1 text-sm text-slate-800">{providerProfile.email || '-'}</p>
+                <p className="text-sm text-slate-800">{providerProfile.telephone || '-'}</p>
               </div>
               <div className="rounded-lg border border-slate-200 p-3">
                 <p className="text-xs uppercase tracking-wide text-slate-500">Réputation</p>
@@ -768,10 +768,10 @@ const BesoinMatching = () => {
                 {providerProfile.profile?.annees_experience ?? 0} an(s)
               </p>
               <p className="mt-1 text-sm text-slate-700">
-                Zones : {(providerProfile.profile?.zones_couverture || []).join(', ') || '—'}
+                Zones : {(providerProfile.profile?.zones_couverture || []).join(', ') || '-'}
               </p>
               <p className="mt-1 text-sm text-slate-700">
-                Services : {(providerProfile.profile?.types_services_offerts || []).join(', ') || '—'}
+                Services : {(providerProfile.profile?.types_services_offerts || []).join(', ') || '-'}
               </p>
             </div>
 
@@ -782,7 +782,7 @@ const BesoinMatching = () => {
                   <div key={p.id} className="rounded-md bg-slate-50 px-3 py-2">
                     <p className="text-sm font-medium text-slate-900">{p.intitule}</p>
                     <p className="text-xs text-slate-600">
-                      {p.categorie || '—'} / {p.sous_categorie || '—'} - {formatMoneyFcfa(p.tarif_min)} a {formatMoneyFcfa(p.tarif_max)}
+                      {p.categorie || '-'} / {p.sous_categorie || '-'} - {formatMoneyFcfa(p.tarif_min)} a {formatMoneyFcfa(p.tarif_max)}
                     </p>
                   </div>
                 ))}

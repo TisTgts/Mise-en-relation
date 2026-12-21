@@ -62,9 +62,9 @@ const buildWorkspacePayload = (entry) =>
   })}`;
 
 const fmt = (v) => {
-  if (!v) return '—';
+  if (!v) return '-';
   const t = new Date(v).getTime();
-  return Number.isNaN(t) ? '—' : new Date(v).toLocaleString('fr-FR');
+  return Number.isNaN(t) ? '-' : new Date(v).toLocaleString('fr-FR');
 };
 
 const typeBadgeClass = (type) => {
@@ -90,7 +90,7 @@ const STATUT_LABELS = {
   terminee: 'Terminée',
   annulee: 'Annulée',
 };
-const statutLabel = (s) => STATUT_LABELS[s] || s || '—';
+const statutLabel = (s) => STATUT_LABELS[s] || s || '-';
 const statutPillClass = (s) => {
   switch (s) {
     case 'en_cours':
@@ -113,7 +113,7 @@ const DEVIS_LABELS = {
   accepte_client: 'Accepté par le client',
   rejete_client: 'Rejeté par le client',
 };
-const devisStatutLabel = (s) => DEVIS_LABELS[s] || s || '—';
+const devisStatutLabel = (s) => DEVIS_LABELS[s] || s || '-';
 
 const getUserId = (u) => u?.id ?? u;
 
@@ -696,11 +696,11 @@ export default function CollaborationWorkspacePage({ role = 'client', backPath =
         <div className="space-y-4 lg:col-span-1">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="text-sm font-semibold text-slate-900">Résumé mission</h2>
-            <p className="mt-2 text-sm"><FiBriefcase className="mr-1 inline" /> <span className="font-medium">{tx.besoin_intitule || '—'}</span></p>
+            <p className="mt-2 text-sm"><FiBriefcase className="mr-1 inline" /> <span className="font-medium">{tx.besoin_intitule || '-'}</span></p>
             <p className="mt-1 text-sm"><FiUser className="mr-1 inline" /> {partnerName}</p>
             <p className="mt-1 text-sm"><FiCalendar className="mr-1 inline" /> Créée: {fmt(tx.created_at)}</p>
             <p className="mt-1 text-sm">Statut : <span className="font-medium">{statutLabel(tx.statut)}</span></p>
-            <p className="mt-1 text-sm">Montant: <span className="font-medium">{tx.prix_final != null ? `${Number(tx.prix_final).toLocaleString('fr-FR')} FCFA` : '—'}</span></p>
+            <p className="mt-1 text-sm">Montant: <span className="font-medium">{tx.prix_final != null ? `${Number(tx.prix_final).toLocaleString('fr-FR')} FCFA` : '-'}</span></p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
@@ -956,7 +956,7 @@ export default function CollaborationWorkspacePage({ role = 'client', backPath =
               Statut devis : {devisStatutLabel(tx.devis_statut)}
             </span>
             <span className="rounded-full bg-white px-2 py-0.5 text-slate-700">
-              Montant proposé: {tx.devis_montant_propose != null ? `${Number(tx.devis_montant_propose).toLocaleString('fr-FR')} FCFA` : '—'}
+              Montant proposé: {tx.devis_montant_propose != null ? `${Number(tx.devis_montant_propose).toLocaleString('fr-FR')} FCFA` : '-'}
             </span>
           </div>
 
@@ -1111,16 +1111,16 @@ export default function CollaborationWorkspacePage({ role = 'client', backPath =
               <p className="text-sm text-slate-500">Chargement des informations...</p>
             ) : (
               <div className="space-y-2 text-sm text-slate-700">
-                <p><span className="font-semibold">ID:</span> {tx?.besoin || '—'}</p>
-                <p><span className="font-semibold">Intitulé:</span> {needDetail?.intitule || tx?.besoin_intitule || '—'}</p>
+                <p><span className="font-semibold">ID:</span> {tx?.besoin || '-'}</p>
+                <p><span className="font-semibold">Intitulé:</span> {needDetail?.intitule || tx?.besoin_intitule || '-'}</p>
                 <p><span className="font-semibold">Description:</span> {needDetail?.description || 'Non disponible dans cette vue.'}</p>
-                <p><span className="font-semibold">Catégorie:</span> {needDetail?.categorie_nom || '—'}</p>
-                <p><span className="font-semibold">Sous-catégorie:</span> {needDetail?.sous_categorie_nom || '—'}</p>
-                <p><span className="font-semibold">Type de service:</span> {needDetail?.type_service || '—'}</p>
-                <p><span className="font-semibold">Lieu:</span> {needDetail?.lieu_intervention || '—'}</p>
-                <p><span className="font-semibold">Urgence:</span> {needDetail?.urgence || '—'}</p>
-                <p><span className="font-semibold">Budget:</span> {needDetail?.budget != null ? `${Number(needDetail.budget).toLocaleString('fr-FR')} FCFA` : '—'}</p>
-                <p><span className="font-semibold">Statut:</span> {needDetail?.statut || '—'}</p>
+                <p><span className="font-semibold">Catégorie:</span> {needDetail?.categorie_nom || '-'}</p>
+                <p><span className="font-semibold">Sous-catégorie:</span> {needDetail?.sous_categorie_nom || '-'}</p>
+                <p><span className="font-semibold">Type de service:</span> {needDetail?.type_service || '-'}</p>
+                <p><span className="font-semibold">Lieu:</span> {needDetail?.lieu_intervention || '-'}</p>
+                <p><span className="font-semibold">Urgence:</span> {needDetail?.urgence || '-'}</p>
+                <p><span className="font-semibold">Budget:</span> {needDetail?.budget != null ? `${Number(needDetail.budget).toLocaleString('fr-FR')} FCFA` : '-'}</p>
+                <p><span className="font-semibold">Statut:</span> {needDetail?.statut || '-'}</p>
               </div>
             )}
           </div>

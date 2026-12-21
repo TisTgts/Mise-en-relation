@@ -27,13 +27,13 @@
   ],
   "payment_methods": ["Orange Money", "Moov Money", "Virement"],
   "copy": {
-    "home_badge": "Pensé pour le Burkina Faso — Ouagadougou, Bobo-Dioulasso et environs",
+    "home_badge": "Pensé pour le Burkina Faso : Ouagadougou, Bobo-Dioulasso et environs",
     "footer_city": "Ouagadougou, Burkina Faso",
     "footer_phone": "+226 XX XX XX XX",
     "services_badge": "Burkina Faso",
     "services_intro": "Burkina",
     "services_context": "contexte burkinabè",
-    "case_study_client": "Fatimata S. — commerçante à Ouagadougou",
+    "case_study_client": "Fatimata S., commerçante à Ouagadougou",
     "case_study_zone": "Ouaga, secteur 15",
     "transport_examples": [
       "Livraison marchandises Ouagadougou",

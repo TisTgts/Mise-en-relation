@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { FiArrowLeft, FiEdit, FiTrash2, FiCalendar, FiMapPin, FiDollarSign, FiClock, FiUser, FiTag, FiSearch } from 'react-icons/fi';
+import { FiArrowLeft, FiEdit, FiTrash2, FiCalendar, FiMapPin, FiClock, FiUser, FiTag, FiSearch } from 'react-icons/fi';
+import FcfaIcon from '../../../components/icons/FcfaIcon';
 import demandesService from '../../../services/demandesService';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -219,7 +220,7 @@ const BesoinDetail = () => {
                   <FiMapPin className="mr-3 h-5 w-5 text-slate-400" />
                   <div>
                     <p className="text-sm font-medium text-slate-900">Lieu d'intervention</p>
-                    <p className="text-sm text-slate-600">{besoin.lieu_intervention || '—'}</p>
+                    <p className="text-sm text-slate-600">{besoin.lieu_intervention || '-'}</p>
                   </div>
                 </div>
                 <div className="flex items-center">
@@ -237,7 +238,7 @@ const BesoinDetail = () => {
                   </div>
                 </div>
                 <div className="flex items-center">
-                  <FiDollarSign className="mr-3 h-5 w-5 text-slate-400" />
+                  <FcfaIcon className="mr-3 h-5 w-5 text-slate-400" />
                   <div>
                     <p className="text-sm font-medium text-slate-900">Budget</p>
                     <p className="text-sm text-slate-600">
@@ -277,7 +278,7 @@ const BesoinDetail = () => {
                 <FiTag className="mr-3 h-5 w-5 text-slate-400" />
                 <div>
                   <p className="text-sm font-medium text-slate-900">{besoin.categorie_nom || besoin.categorie?.nom || 'Non catégorisée'}</p>
-                  <p className="text-sm text-slate-600">{besoin.type_service || '—'}</p>
+                  <p className="text-sm text-slate-600">{besoin.type_service || '-'}</p>
                 </div>
               </div>
             </div>
@@ -290,7 +291,7 @@ const BesoinDetail = () => {
                   <FiUser className="mr-3 h-5 w-5 text-slate-400" />
                   <div>
                     <p className="text-sm font-medium text-slate-900">Client</p>
-                    <p className="text-sm text-slate-600">{besoin.client_nom || '—'}</p>
+                    <p className="text-sm text-slate-600">{besoin.client_nom || '-'}</p>
                   </div>
                 </div>
                 <div>

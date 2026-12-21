@@ -57,7 +57,7 @@ function InfoRow({ icon, label, value, children }) {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.infoLabel}>{label}</Text>
-        <Text style={styles.infoValue}>{value || '—'}</Text>
+        <Text style={styles.infoValue}>{value || '-'}</Text>
         {children}
       </View>
     </View>
@@ -176,7 +176,7 @@ export default function ProfileScreen({ navigation }) {
       };
       setEnterprise(emp);
       setEnterpriseInitial(emp);
-      const parsed = parseLieuIntervention(p.emplacement?.ville ? `${p.emplacement.ville}${p.emplacement.quartier ? ` — ${p.emplacement.quartier}` : ''}` : '');
+      const parsed = parseLieuIntervention(p.emplacement?.ville ? `${p.emplacement.ville}${p.emplacement.quartier ? ` - ${p.emplacement.quartier}` : ''}` : '');
       setLocation({
         ville: p.emplacement?.ville || parsed.ville || '',
         quartier: p.emplacement?.quartier || parsed.quartier || '',
@@ -451,7 +451,7 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.orbB} />
 
           <Animated.View style={{ opacity: fade, transform: [{ translateY: slide }] }}>
-            <Text style={styles.brand}>AppName</Text>
+            <Text style={styles.brand}>Yèèla</Text>
             <Text style={styles.heroEyebrow}>Mon compte</Text>
 
             <View style={styles.identity}>

@@ -8,4 +8,4 @@ from accounts.management.commands.seed_togo_demo import Command as TogoCommand
 
 
 class Command(TogoCommand):
-    help = "Alias déprécié de seed_togo_demo (Togo — Lomé / Sokodé)."
+    help = "Alias déprécié de seed_togo_demo (Togo, Lomé / Sokodé)."

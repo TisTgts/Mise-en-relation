@@ -449,7 +449,7 @@ const MonProfil = () => {
                   </p>
                   {(formData.abonnement_debut || formData.abonnement_fin) && (
                     <p className="mt-1 text-xs text-slate-500">
-                      Période: {formData.abonnement_debut || '—'} → {formData.abonnement_fin || '—'}
+                      Période: {formData.abonnement_debut || '-'} → {formData.abonnement_fin || '-'}
                     </p>
                   )}
                 </div>

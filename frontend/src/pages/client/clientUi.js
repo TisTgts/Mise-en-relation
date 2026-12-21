@@ -14,7 +14,7 @@ export async function fetchAllPaginated(initialUrl, headers) {
 }
 
 export function truncateText(text, max = 56) {
-  if (text == null || text === '') return '—';
+  if (text == null || text === '') return '-';
   const s = String(text);
   return s.length <= max ? s : `${s.slice(0, max)}…`;
 }
@@ -41,7 +41,7 @@ export function besoinStatutLabel(statut) {
     pourvue: 'Pourvu',
     annulee: 'Annulé',
   };
-  return m[statut] || statut || '—';
+  return m[statut] || statut || '-';
 }
 
 /** Étapes du cycle de vie du besoin (pour timeline détail / tableau). */
@@ -84,7 +84,7 @@ export function urgencePillClass(u) {
 
 export function urgenceLabel(u) {
   const m = { basse: 'Basse', normale: 'Normale', haute: 'Haute', urgente: 'Urgente' };
-  return m[u] || u || '—';
+  return m[u] || u || '-';
 }
 
 export function transactionStatutPillClass(statut) {
@@ -111,18 +111,18 @@ export function transactionStatutLabel(statut) {
     terminee: 'Terminée',
     annulee: 'Annulée',
   };
-  return m[statut] || statut || '—';
+  return m[statut] || statut || '-';
 }
 
 export function formatMoneyFcfa(value) {
-  if (value == null || value === '') return '—';
+  if (value == null || value === '') return '-';
   const n = Number(value);
-  if (Number.isNaN(n)) return '—';
+  if (Number.isNaN(n)) return '-';
   return `${n.toLocaleString('fr-FR')} FCFA`;
 }
 
 export function formatDateShort(iso) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const t = new Date(iso).getTime();
-  return Number.isNaN(t) ? '—' : new Date(iso).toLocaleDateString('fr-FR');
+  return Number.isNaN(t) ? '-' : new Date(iso).toLocaleDateString('fr-FR');
 }

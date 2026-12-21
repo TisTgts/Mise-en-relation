@@ -217,7 +217,7 @@ export default function BesoinCreateScreen({ navigation }) {
         payload.budget = Number(form.budget);
       }
       const created = await createBesoin(payload);
-      showToast('Besoin publié — lancez le matching.');
+      showToast('Besoin publié. Lancez le matching.');
       if (created?.id) navigation.replace('BesoinDetail', { id: created.id });
       else navigation.goBack();
     } catch (e) {
@@ -398,7 +398,7 @@ export default function BesoinCreateScreen({ navigation }) {
           <View style={styles.summary}>
             <Text style={styles.summaryTitle}>Récapitulatif</Text>
             <Text style={styles.summaryLine}>
-              {form.type_service || categoryName(selectedCat) || '—'} · {form.intitule || 'Sans titre'}
+              {form.type_service || categoryName(selectedCat) || '-'} · {form.intitule || 'Sans titre'}
             </Text>
             <Text style={styles.summaryLine} numberOfLines={2}>
               {form.lieu_intervention || 'Lieu à préciser'} · Urgence {URGENCE_LABELS[form.urgence]}

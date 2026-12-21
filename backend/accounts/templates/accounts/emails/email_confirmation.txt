@@ -12,5 +12,5 @@ Il expire dans {{ ttl_minutes }} minutes.
 {% endif %}
 Si vous n'avez pas créé de compte, ignorez cet e-mail.
 
-— L'équipe {{ app_name }}
+L'équipe {{ app_name }}
 {% if support_email %}Contact : {{ support_email }}{% endif %}

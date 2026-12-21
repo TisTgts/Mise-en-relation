@@ -1,4 +1,4 @@
-# Build APK / AAB Android via EAS
+﻿# Build APK / AAB Android via EAS
 # Prérequis : compte Expo connecté (eas login)
 # Projet : @gaetankorogo/appname-mobile (projet EAS dédié à toghinis.net)
 #
@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
 Write-Host ""
-Write-Host "=== AppName Mobile — Release ($Profile) ===" -ForegroundColor Cyan
+Write-Host "=== Yèèla Mobile — Release ($Profile) ===" -ForegroundColor Cyan
 Write-Host "  API     : https://toghinis.net/api" -ForegroundColor Gray
 Write-Host "  Env     : production (HTTPS strict)" -ForegroundColor Gray
 Write-Host "  Package : com.appname.mobile" -ForegroundColor Gray

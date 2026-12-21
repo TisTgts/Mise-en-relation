@@ -448,8 +448,8 @@ const BesoinCreate = () => {
                   onChange={handleChange}
                   className="form-select"
                 >
-                  <option value="budget_fixe">Budget fixe — prix connu ou fourchette</option>
-                  <option value="sur_devis">Sur devis — les fournisseurs chiffrent avant validation</option>
+                  <option value="budget_fixe">Budget fixe : prix connu ou fourchette</option>
+                  <option value="sur_devis">Sur devis : les fournisseurs chiffrent avant validation</option>
                 </select>
               </div>
 

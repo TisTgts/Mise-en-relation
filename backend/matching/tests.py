@@ -295,7 +295,7 @@ class MatchingServiceTests(MatchingBaseTestCase):
         service = MatchingService()
         self.prestation.zones_intervention = ["Lomé", "Sokodé"]
         self.prestation.save(update_fields=["zones_intervention"])
-        self.besoin.lieu_intervention = "Lomé — Tokoin"
+        self.besoin.lieu_intervention = "Lomé - Tokoin"
         self.besoin.save(update_fields=["lieu_intervention"])
 
         profile_f, _ = ProfileFournisseur.objects.get_or_create(user=self.fournisseur_user)

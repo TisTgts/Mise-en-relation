@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { APP_NAME, APP_INITIALS, APP_TAGLINE } from '../config/branding';
+import { APP_NAME, APP_LOGO_URL, APP_TAGLINE } from '../config/branding';
 
 /**
  * Logo + nom de l'application (affichage unifié Header / SideBar / TopBar).
@@ -13,10 +13,7 @@ const AppBrand = ({
   className = '',
   textClassName = '',
 }) => {
-  const iconBox =
-    size === 'sm'
-      ? 'h-8 w-8 rounded-lg text-xs'
-      : 'h-9 w-9 rounded-xl text-sm';
+  const logoBox = size === 'sm' ? 'h-8 w-8' : 'h-9 w-9';
   const titleClass =
     size === 'sm'
       ? 'text-base font-bold leading-tight'
@@ -26,12 +23,12 @@ const AppBrand = ({
 
   const content = (
     <div className={`flex min-w-0 items-center gap-2.5 sm:gap-3 ${className}`}>
-      <div
-        className={`flex shrink-0 items-center justify-center bg-gradient-to-br from-indigo-600 to-blue-700 font-bold text-white shadow-sm ${iconBox}`}
+      <img
+        src={APP_LOGO_URL}
+        alt=""
         aria-hidden
-      >
-        {APP_INITIALS}
-      </div>
+        className={`shrink-0 rounded-full object-cover shadow-sm ${logoBox}`}
+      />
       <div className={`min-w-0 flex-1 ${textClassName}`}>
         <p className={`truncate text-slate-900 ${titleClass}`}>{APP_NAME}</p>
         {showSubtitle && line2 ? (

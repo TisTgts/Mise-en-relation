@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { FiDollarSign, FiEye, FiMail, FiPlus, FiRefreshCw, FiUser, FiCompass } from 'react-icons/fi';
+import { FiEye, FiMail, FiPlus, FiRefreshCw, FiUser, FiCompass } from 'react-icons/fi';
+import FcfaIcon from '../../components/icons/FcfaIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import { API_ENDPOINTS } from '../../config/api';
 import {
@@ -267,11 +268,11 @@ const FournisseurDashboard = () => {
                           {truncateText(p.intitule, 48)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">{p.type_prestation || '—'}</td>
+                      <td className="px-4 py-3 text-slate-700">{p.type_prestation || '-'}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-900">
                         {p.tarif_min != null || p.tarif_max != null
-                          ? `${p.tarif_min != null ? Number(p.tarif_min).toLocaleString('fr-FR') : '—'} – ${p.tarif_max != null ? Number(p.tarif_max).toLocaleString('fr-FR') : '—'}`
-                          : '—'}
+                          ? `${p.tarif_min != null ? Number(p.tarif_min).toLocaleString('fr-FR') : '-'} – ${p.tarif_max != null ? Number(p.tarif_max).toLocaleString('fr-FR') : '-'}`
+                          : '-'}
                       </td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${prestationStatutPillClass(p.statut)}`}>
@@ -320,7 +321,7 @@ const FournisseurDashboard = () => {
                       <td className="max-w-[14rem] px-4 py-3 text-slate-900">
                         {truncateText(t.prestation_intitule || t.prestation?.intitule || `Prestation #${t.prestation}`, 42)}
                       </td>
-                      <td className="px-4 py-3 text-slate-800">{t.client_nom || '—'}</td>
+                      <td className="px-4 py-3 text-slate-800">{t.client_nom || '-'}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-900">{formatMoneyFcfa(t.prix_final)}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${transactionStatutPillClass(t.statut)}`}>
@@ -329,7 +330,7 @@ const FournisseurDashboard = () => {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <Link to={`/fournisseur/transactions/${t.id}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-50">
-                          <FiDollarSign className="h-3.5 w-3.5" />
+                          <FcfaIcon className="h-3.5 w-3.5" />
                           Ouvrir
                         </Link>
                       </td>

@@ -12,7 +12,7 @@ const localNetworkExceptions = {
 
 export default {
   expo: {
-    name: IS_DEV_VARIANT ? 'AppName Dev' : 'AppName',
+    name: IS_DEV_VARIANT ? 'Yèèla Dev' : 'Yèèla',
     slug: 'appname-mobile',
     version: '0.2.0',
     orientation: 'portrait',
@@ -71,7 +71,7 @@ export default {
     },
     extra: {
       eas: {
-        // Projet EAS dédié .net (AppName) — distinct de toghinis-mobile (.com)
+        // Projet EAS dédié .net (Yèèla) — distinct de toghinis-mobile (.com)
         projectId: EAS_PROJECT_ID || '343dc345-caf2-4363-b093-f722f682f6d6',
       },
       apiUrl: process.env.EXPO_PUBLIC_API_URL || 'https://toghinis.net/api',
@@ -86,16 +86,16 @@ export default {
         'expo-location',
         {
           locationWhenInUsePermission:
-            'Autoriser AppName à utiliser votre position pour localiser votre profil et vos besoins.',
+            'Autoriser Yèèla à utiliser votre position pour localiser votre profil et vos besoins.',
         },
       ],
       [
         'expo-image-picker',
         {
           photosPermission:
-            'Autoriser AppName à accéder à vos photos pour envoyer des pièces jointes.',
+            'Autoriser Yèèla à accéder à vos photos pour envoyer des pièces jointes.',
           cameraPermission:
-            "Autoriser AppName à utiliser l'appareil photo pour envoyer des photos.",
+            "Autoriser Yèèla à utiliser l'appareil photo pour envoyer des photos.",
         },
       ],
       [

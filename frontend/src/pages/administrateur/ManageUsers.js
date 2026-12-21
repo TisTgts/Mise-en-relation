@@ -63,7 +63,7 @@ const getUserTypeIcon = (type) => {
 
 const formatJoinedDate = (userItem) => {
   const raw = userItem.date_joined || userItem.created_at;
-  if (!raw) return '—';
+  if (!raw) return '-';
   return adminService.formatDate(raw);
 };
 
@@ -193,8 +193,8 @@ const ManageUsers = () => {
       setDetailUser((prev) => (prev?.id === userItem.id ? { ...prev, ...updated } : prev));
       setToast({
         message: isPremium
-          ? 'Client repassé en Standard — matching lancé par l’admin uniquement.'
-          : 'Client Premium activé — matching autonome autorisé.',
+          ? 'Client repassé en Standard : matching lancé par l’admin uniquement.'
+          : 'Client Premium activé : matching autonome autorisé.',
         type: 'success',
       });
     } catch {
@@ -414,7 +414,7 @@ const ManageUsers = () => {
                   const displayName =
                     [userItem.first_name, userItem.last_name].filter(Boolean).join(' ') ||
                     userItem.username ||
-                    '—';
+                    '-';
 
                   return (
                     <tr key={userItem.id} className="hover:bg-slate-50/80">
@@ -488,7 +488,7 @@ const ManageUsers = () => {
                               }`}
                               title={
                                 !userItem.is_active
-                                  ? 'Compte inactif — activez-le d’abord'
+                                  ? 'Compte inactif : activez-le d’abord'
                                   : isClientPremium(userItem)
                                     ? 'Retirer le Premium (Standard)'
                                     : 'Passer en client Premium'
@@ -605,11 +605,11 @@ const ManageUsers = () => {
               <div className="space-y-2">
                 <p className="flex items-center gap-2 text-slate-800">
                   <FiMail className="h-4 w-4 text-slate-400" />
-                  {detailUser.email || '—'}
+                  {detailUser.email || '-'}
                 </p>
                 <p className="flex items-center gap-2 text-slate-800">
                   <FiPhone className="h-4 w-4 text-slate-400" />
-                  {detailUser.telephone || '—'}
+                  {detailUser.telephone || '-'}
                 </p>
                 {detailUser.raison_sociale && (
                   <p className="flex items-center gap-2 text-slate-800">
@@ -645,8 +645,8 @@ const ManageUsers = () => {
                   </p>
                   <p className="mt-1 text-sm text-amber-950">
                     {isClientPremium(detailUser)
-                      ? 'Premium — le client peut lancer le matching de ses besoins.'
-                      : 'Standard — seul l’administrateur lance le matching.'}
+                      ? 'Premium : le client peut lancer le matching de ses besoins.'
+                      : 'Standard : seul l’administrateur lance le matching.'}
                   </p>
                   <button
                     type="button"

@@ -30,7 +30,7 @@ const StatCard = ({ icon: Icon, label, value, tone }) => (
       </div>
       <div>
         <p className="text-xs font-medium text-slate-500">{label}</p>
-        <p className="text-2xl font-bold text-slate-900">{value ?? '—'}</p>
+        <p className="text-2xl font-bold text-slate-900">{value ?? '-'}</p>
       </div>
     </div>
   </div>

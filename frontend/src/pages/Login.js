@@ -225,7 +225,7 @@ const Login = () => {
           </summary>
           <p className="mt-2 mb-3 text-xs text-slate-500">
             Mot de passe pour tous : <span className="font-mono font-medium text-slate-700">{DEMO_PASSWORD}</span>
-            — cliquez sur un compte pour remplir le formulaire.
+            . Cliquez sur un compte pour remplir le formulaire.
           </p>
           <div className="max-h-64 space-y-4 overflow-y-auto pr-1">
             {DEMO_ACCOUNT_GROUPS.map((group) => (

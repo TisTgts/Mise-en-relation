@@ -1,11 +1,11 @@
-# Lance backend Django + Expo mobile dans 2 fenetres separees (demarrage sur).
+﻿# Lance backend Django + Expo mobile dans 2 fenetres separees (demarrage sur).
 # Utilise aussi depuis Debug Cursor : "Demarrage sur: Django + Mobile"
 
 $ErrorActionPreference = "Stop"
 $Root = $PSScriptRoot
 
 Write-Host ""
-Write-Host "=== AppName - demarrage sur Django + Mobile ===" -ForegroundColor Cyan
+Write-Host "=== Yèèla - demarrage sur Django + Mobile ===" -ForegroundColor Cyan
 Write-Host ""
 
 $local = Join-Path $Root "demarrer-local.ps1"

@@ -62,7 +62,7 @@ export default function OnboardingScreen({ onDone }) {
 
       <View style={styles.brandRow}>
         <Image source={require('../../../assets/logo.png')} style={styles.logo} />
-        <Text style={styles.brand}>AppName</Text>
+        <Text style={styles.brand}>Yèèla</Text>
       </View>
 
       <FlatList

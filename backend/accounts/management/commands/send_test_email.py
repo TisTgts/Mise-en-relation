@@ -23,7 +23,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Marque  : {brand['app_name']}")
         ok = send_templated_email(
             to_email,
-            f"{brand['app_name']} — e-mail de test",
+            f"{brand['app_name']} : e-mail de test",
             "email_confirmation",
             {
                 "first_name": "Test",

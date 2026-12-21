@@ -67,7 +67,7 @@ function StatPill({ label, value, icon, accent }) {
 }
 
 function BesoinItem({ item, onView, onOpenMenu }) {
-  const category = item.categorie_nom || item.categorie?.nom || item.type_service || '—';
+  const category = item.categorie_nom || item.categorie?.nom || item.type_service || '-';
   const place = item.lieu_intervention || 'À préciser';
   const urgency = URGENCE_STYLE[item.urgence] || URGENCE_STYLE.normale;
   const isOpen = item.statut === 'ouverte';
