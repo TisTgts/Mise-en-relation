@@ -11,12 +11,16 @@ Toutes ces vues sont protégées par `IsSuperAdmin`.
 """
 import platform
 import time
+from datetime import timedelta
 
 import django
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
+from django.db.models import Count, Q, Sum
+from django.db.models.functions import TruncDate
+from django.utils import timezone
 from rest_framework import generics, permissions, serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
@@ -30,8 +34,9 @@ from transport_platform.country import (
     set_active_country,
 )
 
-from .models import ProfileClient, ProfileFournisseur
+from .models import ProfileClient, ProfileFournisseur, SmsLog
 from .permissions import IsSuperAdmin
+from .sms import orange_balance, sms_backend
 
 User = get_user_model()
 
@@ -221,6 +226,112 @@ def system_health(request):
         },
         'traffic': traffic,
     })
+
+
+def _sms_local_stats():
+    """Statistiques des SMS envoyés par la plateforme, d'après le journal local."""
+    now = timezone.now()
+    today = timezone.localtime(now).replace(hour=0, minute=0, second=0, microsecond=0)
+    month_start = today.replace(day=1)
+    since_30 = now - timedelta(days=30)
+    logs = SmsLog.objects.all()
+
+    def summary(qs):
+        agg = qs.aggregate(
+            n_total=Count('id'),
+            n_success=Count('id', filter=Q(success=True)),
+            n_segments=Sum('segments', filter=Q(success=True)),
+        )
+        return {
+            'total': agg['n_total'],
+            'success': agg['n_success'],
+            'failed': agg['n_total'] - agg['n_success'],
+            'segments': agg['n_segments'] or 0,
+        }
+
+    per_day = {
+        row['day']: row
+        for row in logs.filter(created_at__gte=today - timedelta(days=13))
+        .annotate(day=TruncDate('created_at'))
+        .values('day')
+        .annotate(
+            sent=Count('id', filter=Q(success=True)),
+            failed=Count('id', filter=Q(success=False)),
+            units=Sum('segments', filter=Q(success=True)),
+        )
+    }
+    by_day = []
+    for offset in range(13, -1, -1):
+        day = (today - timedelta(days=offset)).date()
+        row = per_day.get(day, {})
+        by_day.append({
+            'date': day.isoformat(),
+            'sent': row.get('sent', 0),
+            'failed': row.get('failed', 0),
+            'segments': row.get('units') or 0,
+        })
+
+    purposes = dict(SmsLog.PURPOSE_CHOICES)
+    by_purpose = [
+        {'purpose': row['purpose'], 'label': purposes.get(row['purpose'], row['purpose']), 'count': row['count']}
+        for row in logs.filter(success=True).values('purpose').annotate(count=Count('id')).order_by('-count')
+    ]
+
+    recent = [
+        {
+            'id': log.id,
+            'created_at': log.created_at.isoformat(),
+            'telephone': log.telephone,
+            'purpose': purposes.get(log.purpose, log.purpose),
+            'backend': log.backend,
+            'segments': log.segments,
+            'success': log.success,
+            'error': log.error,
+            'user': log.user.get_full_name() or log.user.username if log.user else '',
+        }
+        for log in logs.select_related('user')[:20]
+    ]
+
+    last_30 = summary(logs.filter(created_at__gte=since_30))
+    return {
+        'all_time': summary(logs),
+        'today': summary(logs.filter(created_at__gte=today)),
+        'month': summary(logs.filter(created_at__gte=month_start)),
+        'last_30_days': last_30,
+        'daily_average': round(last_30['segments'] / 30, 1),
+        'by_day': by_day,
+        'by_purpose': by_purpose,
+        'recent': recent,
+    }
+
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated, IsSuperAdmin])
+def sms_balance(request):
+    """
+    Solde et consommation SMS.
+    GET ?refresh=1 force la relecture du solde chez Orange (sinon cache 5 min).
+    """
+    from django.conf import settings
+
+    backend = sms_backend()
+    local = _sms_local_stats()
+    threshold = getattr(settings, 'SMS_LOW_BALANCE_THRESHOLD', 100)
+    payload = {
+        'backend': backend,
+        'sender_name': getattr(settings, 'ORANGE_SMS_SENDER_NAME', ''),
+        'low_balance_threshold': threshold,
+        'local': local,
+        'orange': None,
+    }
+    if backend == 'orange':
+        orange = orange_balance(force_refresh=request.query_params.get('refresh') == '1')
+        available = orange['available_units']
+        average = local['daily_average']
+        orange['low_balance'] = orange['ok'] and available <= threshold
+        orange['days_left'] = int(available / average) if orange['ok'] and average > 0 else None
+        payload['orange'] = orange
+    return Response(payload)
 
 
 @api_view(['GET', 'POST'])

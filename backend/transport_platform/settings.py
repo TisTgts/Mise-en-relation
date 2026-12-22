@@ -222,6 +222,8 @@ ORANGE_SMS_CLIENT_ID = env("ORANGE_SMS_CLIENT_ID", default="")
 ORANGE_SMS_CLIENT_SECRET = env("ORANGE_SMS_CLIENT_SECRET", default="")
 ORANGE_SMS_SENDER_ADDRESS = env("ORANGE_SMS_SENDER_ADDRESS", default="")
 ORANGE_SMS_SENDER_NAME = env("ORANGE_SMS_SENDER_NAME", default="")
+# Alerte « solde bas » sur la page SMS du super admin
+SMS_LOW_BALANCE_THRESHOLD = env.int("SMS_LOW_BALANCE_THRESHOLD", default=100)
 
 # Paiement Orange Money Burkina : "simulation" (DEBUG uniquement) ou "live"
 ORANGE_MONEY_BACKEND = env("ORANGE_MONEY_BACKEND", default="simulation")

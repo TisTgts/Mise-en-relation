@@ -328,6 +328,41 @@ class PhoneVerificationCode(models.Model):
         return f'SMS {self.telephone} · {self.code}'
 
 
+class SmsLog(models.Model):
+    """Trace de chaque SMS transactionnel envoyé (ou tenté) par la plateforme."""
+
+    PURPOSE_CHOICES = [
+        ('verification_telephone', 'Confirmation du téléphone'),
+        ('autre', 'Autre'),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='sms_logs',
+        verbose_name='Utilisateur',
+    )
+    telephone = models.CharField(max_length=24, verbose_name='Numéro (masqué)')
+    purpose = models.CharField(
+        max_length=40, choices=PURPOSE_CHOICES, default='autre', verbose_name='Motif'
+    )
+    backend = models.CharField(max_length=20, verbose_name='Fournisseur')
+    segments = models.PositiveSmallIntegerField(default=1, verbose_name='SMS facturés (estim.)')
+    success = models.BooleanField(default=False, verbose_name='Accepté')
+    error = models.CharField(max_length=255, blank=True, verbose_name='Erreur')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = 'SMS envoyé'
+        verbose_name_plural = 'SMS envoyés'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'SMS {self.telephone} · {"ok" if self.success else "échec"}'
+
+
 class DevicePushToken(models.Model):
     """Token Expo Push lié à un utilisateur (appareil mobile)."""
 

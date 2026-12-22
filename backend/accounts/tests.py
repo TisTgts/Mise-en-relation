@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -16,8 +17,9 @@ from accounts.models import (
     PhoneVerificationCode,
     ProfileClient,
     ProfileFournisseur,
+    SmsLog,
 )
-from accounts.sms import normalize_phone
+from accounts.sms import count_segments, normalize_phone
 
 
 User = get_user_model()
@@ -314,3 +316,74 @@ class PhoneVerificationTests(TestCase):
     def test_anonyme_refuse(self):
         response = APIClient().post(reverse("phone_verification_request"), {}, format="json")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_envoi_journalise(self):
+        self._request_code()
+        log = SmsLog.objects.get()
+        self.assertTrue(log.success)
+        self.assertEqual(log.user, self.user)
+        self.assertEqual(log.purpose, "verification_telephone")
+        self.assertNotIn("12 34", log.telephone)
+
+
+class SmsSegmentsTests(TestCase):
+    def test_segments(self):
+        self.assertEqual(count_segments("a" * 160), 1)
+        self.assertEqual(count_segments("a" * 161), 2)
+        self.assertEqual(count_segments("ê" * 70), 1)
+        self.assertEqual(count_segments("ê" * 71), 2)
+
+
+@override_settings(SMS_BACKEND="orange", SMS_LOW_BALANCE_THRESHOLD=100)
+class SmsBalanceViewTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.url = reverse("superadmin_sms")
+        self.super_admin = User.objects.create_user(
+            username="sa_sms", email="sa_sms@example.com", password="TestPass123!!",
+            type_utilisateur="super_admin",
+        )
+        self.api = APIClient()
+        self.api.force_authenticate(self.super_admin)
+        SmsLog.objects.create(telephone="+226 •• •• 33", backend="orange", success=True, segments=2)
+        SmsLog.objects.create(telephone="+226 •• •• 44", backend="orange", success=False)
+
+    def _fake_orange(self, resource):
+        return {
+            "contracts": [{"country": "BFA", "offerName": "SMS_OCB", "availableUnits": 60,
+                           "status": "ACTIVE", "expirationDate": "2027-03-01T00:00:00Z"}],
+            "statistics": {"partnerStatistics": {"statistics": [{"serviceStatistics": [
+                {"country": "BFA", "countryStatistics": [{"applicationId": "app", "usage": "40"}]}
+            ]}]}},
+            "purchaseorders": {"purchaseOrders": [{"bundleDescription": "100 SMS",
+                "orderExecutioninformation": {"date": "2026-12-01", "amount": 5000,
+                                              "currency": "XOF", "country": "BFA"}}]},
+        }[resource]
+
+    def test_solde_et_consommation(self):
+        with patch("accounts.sms._orange_admin_get", side_effect=self._fake_orange):
+            data = self.api.get(self.url).json()
+        self.assertEqual(data["local"]["all_time"]["success"], 1)
+        self.assertEqual(data["local"]["all_time"]["failed"], 1)
+        self.assertEqual(data["local"]["all_time"]["segments"], 2)
+        orange = data["orange"]
+        self.assertTrue(orange["ok"])
+        self.assertEqual(orange["available_units"], 60)
+        self.assertEqual(orange["used_units"], 40)
+        self.assertTrue(orange["low_balance"])
+        self.assertEqual(orange["purchases"][0]["bundle"], "100 SMS")
+
+    def test_orange_injoignable(self):
+        with patch("accounts.sms._orange_admin_get", side_effect=RuntimeError("identifiants manquants")):
+            data = self.api.get(self.url).json()
+        self.assertFalse(data["orange"]["ok"])
+        self.assertIn("identifiants", data["orange"]["error"])
+
+    def test_reserve_au_super_admin(self):
+        admin = User.objects.create_user(
+            username="adm_sms", email="adm_sms@example.com", password="TestPass123!!",
+            type_utilisateur="administrateur",
+        )
+        api = APIClient()
+        api.force_authenticate(admin)
+        self.assertEqual(api.get(self.url).status_code, status.HTTP_403_FORBIDDEN)

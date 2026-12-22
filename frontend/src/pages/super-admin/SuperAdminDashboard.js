@@ -16,6 +16,7 @@ import {
   FiCheckCircle,
   FiAlertTriangle,
   FiXCircle,
+  FiMessageCircle,
 } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import adminService from '../../services/adminService';
@@ -39,6 +40,7 @@ const StatCard = ({ icon: Icon, label, value, tone }) => (
 const QUICK_LINKS = [
   { to: '/super-admin/admins', label: 'Gérer les administrateurs', desc: 'Créer, promouvoir, désactiver', icon: FiShield, tone: 'from-fuchsia-500 to-violet-600' },
   { to: '/super-admin/sante', label: 'Santé & Monitoring', desc: 'État des API, erreurs, latence', icon: FiActivity, tone: 'from-rose-500 to-red-600' },
+  { to: '/super-admin/sms', label: 'SMS Orange', desc: 'Solde, consommation, achats', icon: FiMessageCircle, tone: 'from-orange-500 to-amber-600' },
   { to: '/super-admin/pays', label: 'Pays de l\'application', desc: 'Basculer le contexte régional', icon: FiGlobe, tone: 'from-cyan-500 to-sky-600' },
   { to: '/admin/users', label: 'Utilisateurs', desc: 'Tous les comptes de la plateforme', icon: FiUsers, tone: 'from-indigo-500 to-blue-600' },
   { to: '/super-admin/categories', label: 'Catégories & formulaires', desc: 'Types de service et précisions demandées', icon: FiGrid, tone: 'from-emerald-500 to-teal-600' },
