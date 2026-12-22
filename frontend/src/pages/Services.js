@@ -20,6 +20,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { dashboardPathForRole } from '../utils/roles';
 import { APP_NAME, APP_TAGLINE } from '../config/branding';
 import { COPY, COUNTRY } from '../pays';
+import DomainArt from '../components/illustrations/DomainArt';
+import Reveal from '../components/illustrations/Reveal';
+import { ClientScene } from '../components/illustrations/ProfileScenes';
 
 const SERVICE_TYPES = [
   {
@@ -291,40 +294,46 @@ const Services = () => {
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {SERVICE_TYPES.map((service) => {
+            {SERVICE_TYPES.map((service, i) => {
               const Icon = service.icon;
               const isHighlighted = highlightedId === service.id;
               return (
-                <article
-                  key={service.id}
-                  id={`service-${service.id}`}
-                  className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition ${
-                    isHighlighted
-                      ? 'border-indigo-400 ring-2 ring-indigo-200'
-                      : 'border-slate-200 hover:border-indigo-200 hover:shadow-md'
-                  }`}
-                >
-                  <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
-                    <Icon className="h-6 w-6" aria-hidden />
-                  </div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">{service.tagline}</p>
-                  <h3 className="mt-1 text-xl font-bold text-slate-900">{service.title}</h3>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">{service.description}</p>
-                  <div className="mt-4">
-                    <p className="text-xs font-semibold text-slate-500">Exemples concrets</p>
-                    <ul className="mt-2 space-y-1">
-                      {service.examples.map((ex) => (
-                        <li key={ex} className="flex items-start gap-2 text-sm text-slate-700">
-                          <FiCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                          {ex}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <p className="mt-4 border-t border-slate-100 pt-4 text-xs text-slate-500">
-                    <span className="font-medium text-slate-700">Pour qui :</span> {service.forWho}
-                  </p>
-                </article>
+                <Reveal key={service.id} delay={(i % 3) * 100} className="flex">
+                  <article
+                    id={`service-${service.id}`}
+                    className={`group flex w-full flex-col overflow-hidden rounded-2xl border bg-white shadow-sm transition ${
+                      isHighlighted
+                        ? 'border-indigo-400 ring-2 ring-indigo-200'
+                        : 'border-slate-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-md'
+                    }`}
+                  >
+                    <div className="relative bg-gradient-to-b from-indigo-50 to-white px-6 pt-5">
+                      <DomainArt kind={service.id} className="mx-auto h-32 w-auto transition duration-300 group-hover:scale-105" />
+                      <span className="absolute left-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white text-indigo-700 shadow-sm">
+                        <Icon className="h-5 w-5" aria-hidden />
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col p-6 pt-4">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">{service.tagline}</p>
+                      <h3 className="mt-1 text-xl font-bold text-slate-900">{service.title}</h3>
+                      <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-600">{service.description}</p>
+                      <div className="mt-4">
+                        <p className="text-xs font-semibold text-slate-500">Exemples concrets</p>
+                        <ul className="mt-2 space-y-1">
+                          {service.examples.map((ex) => (
+                            <li key={ex} className="flex items-start gap-2 text-sm text-slate-700">
+                              <FiCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                              {ex}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <p className="mt-4 border-t border-slate-100 pt-4 text-xs text-slate-500">
+                        <span className="font-medium text-slate-700">Pour qui :</span> {service.forWho}
+                      </p>
+                    </div>
+                  </article>
+                </Reveal>
               );
             })}
           </div>
@@ -348,11 +357,14 @@ const Services = () => {
                 <p className="mt-6 rounded-xl bg-white/10 p-4 text-sm leading-relaxed text-indigo-50">
                   <FiTarget className="mb-2 inline h-5 w-5 text-amber-300" /> Résultat : {CASE_STUDY.outcome}
                 </p>
+                <Reveal className="mt-6 rounded-2xl bg-white/95 p-4">
+                  <ClientScene className="mx-auto h-40 w-auto max-w-full" />
+                </Reveal>
               </div>
               <div className="border-t border-white/10 bg-white/5 p-8 sm:p-10 lg:border-l lg:border-t-0">
                 <ol className="space-y-6">
                   {CASE_STUDY.steps.map((step, i) => (
-                    <li key={step.label} className="flex gap-4">
+                    <Reveal as="li" key={step.label} delay={i * 150} className="flex gap-4">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-sm font-bold">
                         {i + 1}
                       </span>
@@ -360,7 +372,7 @@ const Services = () => {
                         <p className="font-semibold text-white">{step.label}</p>
                         <p className="mt-1 text-sm text-indigo-100/90">{step.detail}</p>
                       </div>
-                    </li>
+                    </Reveal>
                   ))}
                 </ol>
               </div>

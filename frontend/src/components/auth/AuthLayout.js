@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 import AppBrand from '../AppBrand';
 import AuthPageTabs from './AuthPageTabs';
+import HeroScene from '../illustrations/HeroScene';
 import { APP_NAME, APP_LOGO_URL, APP_TAGLINE } from '../../config/branding';
 
 /**
@@ -95,7 +96,9 @@ const AuthLayout = ({
               </ul>
             )}
 
-            <p className="relative mt-auto pt-2 text-[11px] text-indigo-200/75">
+            <HeroScene className="relative -mx-2 mt-auto h-auto w-[calc(100%+1rem)]" />
+
+            <p className="relative pt-2 text-[11px] text-indigo-200/75">
               © {new Date().getFullYear()} {APP_NAME}
             </p>
           </aside>
