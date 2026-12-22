@@ -7,6 +7,7 @@ from .models import (
     PasswordResetCode,
     EmailConfirmationCode,
     PhoneVerificationCode,
+    SmsLog,
 )
 
 @admin.register(User)
@@ -59,3 +60,11 @@ class PhoneVerificationCodeAdmin(admin.ModelAdmin):
     list_filter = ['used_at']
     search_fields = ['user__email', 'telephone', 'code']
     readonly_fields = ['created_at']
+
+
+@admin.register(SmsLog)
+class SmsLogAdmin(admin.ModelAdmin):
+    list_display = ['created_at', 'telephone', 'purpose', 'backend', 'segments', 'success', 'user']
+    list_filter = ['success', 'purpose', 'backend']
+    search_fields = ['user__email', 'telephone', 'error']
+    readonly_fields = [f.name for f in SmsLog._meta.fields]

@@ -68,7 +68,7 @@ def request_phone_verification(user: User, telephone: str = ""):
         f"{app_name} : votre code de confirmation est {code}. "
         f"Il expire dans {CODE_TTL_MINUTES} min. Ne le partagez avec personne."
     )
-    if not send_sms(number, message):
+    if not send_sms(number, message, purpose="verification_telephone", user=user):
         verification.delete()
         return False, {
             "error": "L'envoi du SMS a échoué. Réessayez plus tard ou confirmez par e-mail."

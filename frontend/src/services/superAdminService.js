@@ -87,6 +87,15 @@ class SuperAdminService {
     return response.json();
   }
 
+  async getSmsBalance(refresh = false) {
+    const url = refresh ? `${API_ENDPOINTS.SUPERADMIN.SMS}?refresh=1` : API_ENDPOINTS.SUPERADMIN.SMS;
+    const response = await fetch(url, { headers: authHeaders() });
+    if (!response.ok) {
+      throw new Error(await parseError(response, 'Impossible de charger le solde SMS.'));
+    }
+    return response.json();
+  }
+
   async resetMetrics() {
     const response = await fetch(API_ENDPOINTS.SUPERADMIN.HEALTH, {
       method: 'DELETE',

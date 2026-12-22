@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiHome, FiBriefcase, FiUsers, FiMessageSquare, FiSettings, FiBarChart, FiFileText, FiGrid, FiChevronDown, FiChevronUp, FiSearch, FiUser, FiChevronsLeft, FiChevronsRight, FiShield, FiGlobe, FiActivity, FiStar, FiCreditCard } from 'react-icons/fi';
+import { FiHome, FiBriefcase, FiUsers, FiMessageSquare, FiSettings, FiBarChart, FiFileText, FiGrid, FiChevronDown, FiChevronUp, FiSearch, FiUser, FiChevronsLeft, FiChevronsRight, FiShield, FiGlobe, FiActivity, FiStar, FiCreditCard, FiMessageCircle } from 'react-icons/fi';
 import FcfaIcon from '../icons/FcfaIcon';
 import { useAuth } from '../../contexts/AuthContext';
 import AppBrand from '../AppBrand';
@@ -55,6 +55,12 @@ const SideBar = ({ isOpen, toggleSidebar, collapsed = false, toggleCollapsed }) 
             name: 'Santé & Monitoring',
             icon: FiActivity,
             path: '/super-admin/sante',
+            section: 'super admin'
+          },
+          {
+            name: 'SMS Orange',
+            icon: FiMessageCircle,
+            path: '/super-admin/sms',
             section: 'super admin'
           },
           {

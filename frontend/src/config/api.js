@@ -30,6 +30,7 @@ export const API_ENDPOINTS = {
     TOGGLE_STATUS: (userId) => `${API_BASE_URL}/accounts/super-admin/users/${userId}/toggle-status/`,
     COUNTRY: `${API_BASE_URL}/accounts/super-admin/country/`,
     HEALTH: `${API_BASE_URL}/accounts/super-admin/health/`,
+    SMS: `${API_BASE_URL}/accounts/super-admin/sms/`,
   },
 
   // Abonnements Premium et paiements Orange Money

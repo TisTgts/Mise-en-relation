@@ -69,7 +69,7 @@ import {
   ManageAdminMessages,
   AdminSettings,
 } from './pages/administrateur';
-import { SuperAdminDashboard, ManageAdmins, CountrySettings, SystemHealth, ManagePlans } from './pages/super-admin';
+import { SuperAdminDashboard, ManageAdmins, CountrySettings, SystemHealth, ManagePlans, SmsBalance } from './pages/super-admin';
 import Abonnement from './pages/Abonnement';
 
 import TestDashboard from './pages/TestDashboard';
@@ -472,6 +472,13 @@ function App() {
             <SuperAdminRoute>
               <ProtectedPage>
                 <SystemHealth />
+              </ProtectedPage>
+            </SuperAdminRoute>
+          } />
+          <Route path="/super-admin/sms" element={
+            <SuperAdminRoute>
+              <ProtectedPage>
+                <SmsBalance />
               </ProtectedPage>
             </SuperAdminRoute>
           } />

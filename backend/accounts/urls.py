@@ -28,6 +28,7 @@ urlpatterns = [
     path('super-admin/users/<int:user_id>/toggle-status/', super_admin_views.toggle_admin_status, name='superadmin_toggle_status'),
     path('super-admin/country/', super_admin_views.active_country, name='superadmin_country'),
     path('super-admin/health/', super_admin_views.system_health, name='superadmin_health'),
+    path('super-admin/sms/', super_admin_views.sms_balance, name='superadmin_sms'),
     
     # Endpoints pour les deux types d'utilisateurs
     path('providers/', views.ProviderListView.as_view(), name='providers_list'),
