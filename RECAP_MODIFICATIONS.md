@@ -28,16 +28,16 @@ Ce fichier sert de **journal de projet** : y consigner les changements important
 - Commande Django **`python manage.py seed_db`** (`accounts/management/commands/seed_db.py`).
   - Option **`--reset`** : suppression de `db.sqlite3` + `migrate` + seed (nécessite d’arrêter `runserver` si fichier verrouillé).
   - Option **`--force`** : seed même si des utilisateurs existent.
-- Fichier de comptes **`backend/accounts/data/seed_users.json`** (types = `User.TYPES_UTILISATEUR` : client, fournisseur, administrateur) — modifiable pour coller au cahier / PDF.
+- Données de démonstration **`backend/accounts/data/seed_business_data.py`** : comptes, entreprises, besoins et prestations, adaptés au pays actif.
 - Script PowerShell **`backend/scripts/reset_and_seed.ps1`** : appelle `seed_db --reset`.
 - Procédure sans supprimer le fichier : **`flush --no-input`** puis **`seed_db --force`** (souvent possible même si la base est ouverte ailleurs).
-- Mot de passe démo des comptes seed : **`demo1234`** (défini dans le JSON).
+- Mot de passe démo des comptes seed : **`demo1234`** (défini dans `seed_business_data.py`).
 
 ### Fichiers utiles à retenir
 | Élément | Emplacement |
 |--------|-------------|
 | Journal (ce fichier) | `RECAP_MODIFICATIONS.md` |
-| Comptes seed | `backend/accounts/data/seed_users.json` |
+| Comptes seed | `backend/accounts/data/seed_business_data.py` |
 | Logique de seed | `backend/accounts/management/commands/seed_db.py` |
 | Reset + seed | `backend/scripts/reset_and_seed.ps1` |
 
