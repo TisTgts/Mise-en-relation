@@ -232,6 +232,193 @@ BESOIN_CATEGORY_FIELDS = {
             },
         ],
     },
+    "nettoyage & hygiene": {
+        "types_service": [
+            "Nettoyage de bureaux / magasins",
+            "Nettoyage après chantier",
+            "Désinsectisation / dératisation",
+            "Vidange de fosse septique",
+            "Entretien de cour et jardin",
+        ],
+        "champs": [
+            {
+                "key": "type_local",
+                "label": "Quel type de lieu ?",
+                "type": "select",
+                "required": True,
+                "options": [
+                    "Maison / villa",
+                    "Bureau",
+                    "Boutique / magasin",
+                    "Hôtel / restaurant",
+                    "École / clinique",
+                    "Chantier",
+                ],
+            },
+            {
+                "key": "surface",
+                "label": "Surface ou nombre de pièces",
+                "type": "text",
+                "placeholder": "Ex. 120 m², 6 bureaux, villa 4 chambres",
+            },
+            {
+                "key": "frequence",
+                "label": "À quelle fréquence ?",
+                "type": "select",
+                "options": ["Une seule fois", "Chaque semaine", "Chaque mois", "Tous les jours ouvrables"],
+            },
+            {
+                "key": "produits",
+                "label": "Produits et matériel",
+                "type": "select",
+                "options": ["Fournis par le prestataire", "Je les fournis", "À discuter"],
+            },
+        ],
+    },
+    "securite & gardiennage": {
+        "types_service": [
+            "Gardiennage",
+            "Vidéosurveillance",
+            "Alarme / clôture électrique",
+            "Sécurité d'événement",
+        ],
+        "champs": [
+            {
+                "key": "site",
+                "label": "Quel lieu faut-il protéger ?",
+                "type": "text",
+                "required": True,
+                "placeholder": "Ex. villa, magasin de marchandises, hôtel, chantier",
+            },
+            {
+                "key": "horaires",
+                "label": "Quand ?",
+                "type": "select",
+                "options": ["Le jour", "La nuit", "24 h/24"],
+            },
+            {
+                "key": "effectif",
+                "label": "Nombre d'agents ou de caméras",
+                "type": "text",
+                "placeholder": "Ex. 2 gardiens de nuit, 8 caméras",
+            },
+            {
+                "key": "duree",
+                "label": "Durée",
+                "type": "select",
+                "options": ["Ponctuel (un événement)", "Quelques mois", "Contrat à l'année"],
+            },
+        ],
+    },
+    "evenementiel": {
+        "types_service": [
+            "Sonorisation / éclairage",
+            "Location bâches, chaises, tentes",
+            "Traiteur",
+            "Décoration",
+            "Photo / vidéo",
+        ],
+        "champs": [
+            {
+                "key": "type_evenement",
+                "label": "Quel événement ?",
+                "type": "select",
+                "required": True,
+                "options": [
+                    "Mariage",
+                    "Baptême",
+                    "Funérailles",
+                    "Anniversaire",
+                    "Séminaire / atelier",
+                    "Lancement commercial",
+                ],
+            },
+            {
+                "key": "nombre_invites",
+                "label": "Nombre d'invités",
+                "type": "text",
+                "required": True,
+                "placeholder": "Ex. 150, 300, 500",
+            },
+            {
+                "key": "lieu_evenement",
+                "label": "Lieu de l'événement",
+                "type": "text",
+                "placeholder": "Ex. cour familiale, salle des fêtes, maison des jeunes",
+            },
+            {
+                "key": "prestations",
+                "label": "Ce qu'il faut prévoir",
+                "type": "text",
+                "placeholder": "Ex. bâches + 300 chaises, sono avec DJ, repas pour 200 personnes",
+            },
+        ],
+    },
+    "comptabilite & gestion": {
+        "types_service": [
+            "Tenue de comptabilité",
+            "Déclarations fiscales et sociales",
+            "Création d'entreprise",
+            "Formation du personnel",
+        ],
+        "champs": [
+            {
+                "key": "forme_juridique",
+                "label": "Forme de la structure",
+                "type": "select",
+                "required": True,
+                "options": [
+                    "Entreprise individuelle",
+                    "SARL / SA",
+                    "Association / ONG",
+                    "Coopérative",
+                    "Pas encore créée",
+                ],
+            },
+            {
+                "key": "effectif",
+                "label": "Nombre d'employés",
+                "type": "text",
+                "placeholder": "Ex. 3, 12, 40",
+            },
+            {
+                "key": "besoin_precis",
+                "label": "Qu'attendez-vous exactement ?",
+                "type": "text",
+                "required": True,
+                "placeholder": "Ex. tenue mensuelle des comptes et déclaration TVA, statuts et immatriculation",
+            },
+        ],
+    },
+    "services a domicile": {
+        "types_service": [
+            "Ménage / repassage",
+            "Cuisine à domicile",
+            "Garde d'enfants",
+            "Chauffeur particulier",
+        ],
+        "champs": [
+            {
+                "key": "frequence",
+                "label": "À quelle fréquence ?",
+                "type": "select",
+                "required": True,
+                "options": ["Ponctuel", "Quelques jours par semaine", "Tous les jours"],
+            },
+            {
+                "key": "horaires",
+                "label": "Horaires souhaités",
+                "type": "text",
+                "placeholder": "Ex. lundi, mercredi et vendredi de 8 h à 14 h",
+            },
+            {
+                "key": "foyer",
+                "label": "Taille du foyer",
+                "type": "text",
+                "placeholder": "Ex. 2 adultes et 3 enfants",
+            },
+        ],
+    },
 }
 
 # Anciennes clés encore présentes sur des besoins existants.

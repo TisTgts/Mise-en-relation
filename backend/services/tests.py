@@ -581,10 +581,15 @@ CATEGORIES_AVEC_QUESTIONS = [
     "Informatique & Digital",
     "BTP & Travaux",
     "Maintenance & Réparation",
+    "Nettoyage & Hygiène",
+    "Sécurité & Gardiennage",
+    "Événementiel",
+    "Comptabilité & Gestion",
+    "Services à domicile",
 ]
 CATEGORIES_SANS_QUESTIONS = [
     "Nettoyage & Entretien",
-    "Services a domicile",
+    "Coiffure & Beauté",
     "Securite",
 ]
 

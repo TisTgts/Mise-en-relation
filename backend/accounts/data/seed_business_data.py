@@ -1,692 +1,1071 @@
 """
-Données métier concrètes pour seed_db (pays actif via pays/*.json, défaut Togo).
-Montants en FCFA. Clés = username (seed_users.json).
-Les préfixes téléphone suivent COUNTRY_CODE / pays/active.json.
+Données de démonstration pour seed_db, calées sur le pays actif (pays/<code>.json).
+
+Scénario : une plateforme qui démarre dans les deux villes principales du pays.
+  - 1 super administrateur et 2 administrateurs ;
+  - par ville : 2 prestataires et 2 clients (une entreprise et un particulier ou un hôtel) ;
+  - des besoins à tous les stades (ouvert, devis en attente, en cours, terminé avec avis).
+
+Les identifiants de connexion ne dépendent pas du pays (client@demo.local, etc.) ;
+les personnes, entreprises, quartiers et téléphones, eux, changent.
+Montants en FCFA.
 """
 from decimal import Decimal
 
 from transport_platform.country import get_country
 
-_COUNTRY = get_country()
-_PHONE_PREFIX = _COUNTRY.get("phone_prefix") or "+228"
+DEMO_PASSWORD = "demo1234"
 
+# Types de service = ceux de services/besoin_fields.py, pour que les catégories créées
+# par le seed et celles créées par le super admin restent identiques.
 CATEGORIES = {
-    "Informatique & Digital": {
-        "description": "Services numériques, développement, maintenance informatique et équipements.",
-        "sous_categories": {
-            "Développement web": "Sites vitrines, e-commerce et applications web sur mesure.",
-            "Développement logiciel": "Applications métier, gestion de stock et outils internes.",
-            "Support informatique": "Dépannage, réseau, sauvegarde et assistance utilisateurs.",
-            "Fourniture matériel informatique": "Vente et installation de PC, serveurs et périphériques.",
-        },
-    },
     "BTP & Travaux": {
-        "description": "Travaux de construction, rénovation et installations techniques du bâtiment.",
+        "description": "Construction, rénovation, plomberie, électricité, forage et installations solaires.",
         "sous_categories": {
-            "Plomberie": "Installation sanitaire, fuites et réseaux d'eau.",
-            "Électricité": "Câblage, tableaux électriques et mise aux normes.",
-            "Maçonnerie": "Gros œuvre, murs, dalles et finitions.",
+            "Maçonnerie / construction": "Villas, murs de clôture, dalles et gros œuvre.",
+            "Plomberie": "Installation sanitaire, fuites, château d'eau et surpresseur.",
+            "Électricité bâtiment": "Câblage, tableau électrique, branchement au réseau.",
+            "Carrelage / peinture": "Finitions intérieures et extérieures.",
+            "Forage / puits": "Forage, pompe immergée et réservoir.",
+            "Installation solaire": "Kits solaires, onduleurs, batteries et pompage solaire.",
+            "Fosse septique / assainissement": "Fosses, puisards et évacuation des eaux usées.",
         },
     },
     "Transport & Logistique": {
-        "description": "Déplacements de marchandises et déménagements professionnels.",
+        "description": "Livraisons, transport de marchandises entre villes et déménagements.",
         "sous_categories": {
-            "Livraison": "Livraison urbaine et inter-quartiers de colis.",
-            "Déménagement": "Manutention et transport de bureaux ou logements.",
+            "Livraison en ville": "Colis et courses livrés à moto ou en tricycle.",
+            "Transport entre villes": "Marchandises et vivres d'une ville à l'autre.",
+            "Déménagement": "Maisons, bureaux et boutiques, avec manutention.",
+            "Transport de marchandises": "Approvisionnement des boutiques et dépôts.",
+            "Enlèvement au port / à la douane": "Récupération des conteneurs et colis dédouanés.",
+            "Location camion avec chauffeur": "Camion ou bâchée à la journée.",
+        },
+    },
+    "Informatique & Digital": {
+        "description": "Ordinateurs, réseaux, sites internet, logiciels de gestion et formation.",
+        "sous_categories": {
+            "Réparation ordinateur / imprimante": "Dépannage matériel et logiciel.",
+            "Installation réseau / Wi-Fi": "Réseau de bureau, Wi-Fi et partage d'imprimante.",
+            "Site internet": "Sites vitrines et boutiques en ligne avec paiement Mobile Money.",
+            "Page Facebook / WhatsApp Business": "Présence en ligne des commerces.",
+            "Logiciel de gestion (caisse, stock)": "Caisse, stock et facturation.",
+            "Formation informatique": "Bureautique et outils de gestion pour le personnel.",
         },
     },
     "Maintenance & Réparation": {
-        "description": "Entretien d'équipements froid, climatisation et électroménager.",
+        "description": "Climatisation, froid, électroménager, groupes électrogènes et équipements solaires.",
         "sous_categories": {
-            "Climatisation": "Pose, recharge gaz et entretien de climatiseurs.",
-            "Électroménager": "Réparation frigos, congélateurs et machines à laver.",
+            "Climatisation / froid": "Pose, recharge de gaz et entretien des climatiseurs.",
+            "Électroménager (frigo, congélateur, TV)": "Réparation à domicile ou en atelier.",
+            "Groupe électrogène": "Entretien, vidange et dépannage des groupes.",
+            "Panneaux solaires / batteries": "Contrôle, nettoyage et remplacement des batteries.",
+            "Moto / véhicule": "Mécanique moto et auto.",
+            "Téléphone / tablette": "Écrans, batteries et connecteurs.",
+            "Contrat d'entretien": "Visites régulières des équipements.",
+        },
+    },
+    "Nettoyage & Hygiène": {
+        "description": "Nettoyage professionnel, désinsectisation et entretien des espaces.",
+        "sous_categories": {
+            "Nettoyage de bureaux / magasins": "Entretien quotidien ou hebdomadaire des locaux.",
+            "Nettoyage après chantier": "Remise en état après travaux.",
+            "Désinsectisation / dératisation": "Traitement contre moustiques, cafards et rongeurs.",
+            "Vidange de fosse septique": "Camion vidangeur et évacuation.",
+            "Entretien de cour et jardin": "Désherbage, taille et arrosage.",
+        },
+    },
+    "Sécurité & Gardiennage": {
+        "description": "Gardiennage, vidéosurveillance et protection des biens.",
+        "sous_categories": {
+            "Gardiennage": "Agents de jour ou de nuit pour maisons, magasins et chantiers.",
+            "Vidéosurveillance": "Caméras, enregistreur et consultation sur téléphone.",
+            "Alarme / clôture électrique": "Alarmes anti-intrusion et clôtures électriques.",
+            "Sécurité d'événement": "Agents pour cérémonies et manifestations.",
+        },
+    },
+    "Événementiel": {
+        "description": "Mariages, baptêmes, funérailles, séminaires et lancements commerciaux.",
+        "sous_categories": {
+            "Sonorisation / éclairage": "Sono, micros, DJ et éclairage.",
+            "Location bâches, chaises, tentes": "Matériel livré et monté sur place.",
+            "Traiteur": "Repas et boissons pour les invités.",
+            "Décoration": "Décoration de salle et de cour.",
+            "Photo / vidéo": "Reportage photo et vidéo.",
+        },
+    },
+    "Comptabilité & Gestion": {
+        "description": "Comptabilité, fiscalité, création d'entreprise et formation du personnel.",
+        "sous_categories": {
+            "Tenue de comptabilité": "Saisie, bilan et états financiers.",
+            "Déclarations fiscales et sociales": "TVA, impôts et cotisations sociales.",
+            "Création d'entreprise": "Statuts, immatriculation et démarches.",
+            "Formation du personnel": "Gestion, vente et accueil client.",
+        },
+    },
+    "Services à domicile": {
+        "description": "Aide ménagère, cuisine, garde d'enfants et chauffeur.",
+        "sous_categories": {
+            "Ménage / repassage": "Entretien de la maison et du linge.",
+            "Cuisine à domicile": "Repas préparés à la maison.",
+            "Garde d'enfants": "Nounou à temps plein ou partiel.",
+            "Chauffeur particulier": "Chauffeur pour la famille ou un dirigeant.",
         },
     },
 }
 
-# username -> téléphone (indicatif du pays actif)
-USER_PHONES = {
-    "admin": f"{_PHONE_PREFIX} 70 12 34 56",
-    "admin2": f"{_PHONE_PREFIX} 76 98 76 54",
-    "client_demo": f"{_PHONE_PREFIX} 70 45 67 89",
-    "client2_demo": f"{_PHONE_PREFIX} 76 23 45 67",
-    "client_bulk_03": f"{_PHONE_PREFIX} 78 11 22 33",
-    "client_bulk_04": f"{_PHONE_PREFIX} 70 88 99 00",
-    "client_bulk_05": f"{_PHONE_PREFIX} 76 55 44 33",
-    "client_bulk_06": f"{_PHONE_PREFIX} 70 33 22 11",
-    "client_bulk_07": f"{_PHONE_PREFIX} 78 66 77 88",
-    "client_bulk_08": f"{_PHONE_PREFIX} 76 12 98 76",
-    "client_bulk_09": f"{_PHONE_PREFIX} 70 54 32 10",
-    "client_bulk_10": f"{_PHONE_PREFIX} 78 90 12 34",
-    "fournisseur_demo": f"{_PHONE_PREFIX} 70 20 30 40",
-    "presta_sarl": f"{_PHONE_PREFIX} 76 40 50 60",
-    "fournisseur_bulk_03": f"{_PHONE_PREFIX} 78 30 40 50",
-    "fournisseur_bulk_04": f"{_PHONE_PREFIX} 70 60 70 80",
-    "fournisseur_bulk_05": f"{_PHONE_PREFIX} 76 70 80 90",
-    "fournisseur_bulk_06": f"{_PHONE_PREFIX} 70 80 90 01",
-    "fournisseur_bulk_07": f"{_PHONE_PREFIX} 78 10 20 30",
-    "fournisseur_bulk_08": f"{_PHONE_PREFIX} 76 20 30 40",
-    "fournisseur_bulk_09": f"{_PHONE_PREFIX} 70 30 40 50",
-    "fournisseur_bulk_10": f"{_PHONE_PREFIX} 78 40 50 60",
-}
-
-CLIENTS = {
-    "client_demo": {
-        "raison_sociale": "Boutique Zamani",
-        "secteur_activite": "Commerce de détail, habillement",
-        "taille_entreprise": "TPE (8 employés)",
-        "frequence_besoins": "mensuelle",
-        "mode_paiement_preferes": ["TMoney", "Flooz"],
-        "plage_budget": {"min": 75000, "max": 2500000},
-        "emplacement": {
-            "ville": "Lomé",
-            "quartier": "Tokoin",
-            "adresse": "Boulevard du 13 Janvier, Tokoin",
-            "latitude": 6.1725,
-            "longitude": 1.2314,
+# Tout ce qui change d'un pays à l'autre. Les villes suivent pays/<code>.json.
+FLAVORS = {
+    "bf": {
+        "ville1": "Ouagadougou",
+        "ville2": "Bobo-Dioulasso",
+        "court1": "Ouaga",
+        "court2": "Bobo",
+        "environs1": ["Ziniaré", "Koudougou"],
+        "environs2": ["Banfora", "Orodara"],
+        "pays_voisins": "Côte d'Ivoire et Mali",
+        "electricite": "SONABEL",
+        "eau": "ONEA",
+        "mobile_money": ["Orange Money", "Moov Money"],
+        "quartiers": {
+            "f1": ("Patte d'Oie", 12.3330, -1.5160, "Avenue Babanguida, près de l'échangeur"),
+            "f2": ("Koulouba", 12.3790, -1.5150, "Rue de la Chance, immeuble Kanazoé"),
+            "c1": ("Gounghin", 12.3640, -1.5450, "Avenue de la Liberté, face au marché de Gounghin"),
+            "c2": ("Pissy", 12.3480, -1.5800, "Rue 17.42, derrière le CSPS de Pissy"),
+            "f3": ("Colsama", 11.1920, -4.2850, "Route de Banfora, parking poids lourds"),
+            "f4": ("Belleville", 11.1830, -4.3050, "Rue Malherbe, atelier en face de la pharmacie"),
+            "c3": ("Kodeni", 11.1510, -4.2740, "Zone artisanale de Kodeni, lot 8"),
+            "c4": ("Sarfalao", 11.1650, -4.3120, "Avenue de la Révolution, Sarfalao"),
         },
-        "besoins": [
-            {
-                "intitule": "Site vitrine e-commerce pour la boutique Zamani",
-                "sous_categorie": "Développement web",
-                "description": "Création d'un site responsive avec catalogue 200 articles, paiement Mobile Money et livraison à Lomé.",
-                "lieu": "Lomé - Tokoin, Boutique Zamani",
-                "budget": Decimal("1200000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "normale",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {"delai_semaines": 6, "langues": ["fr"], "formation_staff": True},
-            },
-            {
-                "intitule": "Installation caisse et réseau Wi-Fi boutique",
-                "sous_categorie": "Support informatique",
-                "description": "Mise en place de 2 postes caisse, imprimante ticket et réseau sécurisé pour la caisse.",
-                "lieu": "Lomé - Tokoin",
-                "budget": Decimal("385000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "haute",
-                "flexible": False,
-                "statut": "ouverte",
-                "exigences": {"intervention_weekend": True},
-            },
-            {
-                "intitule": "Livraison colis clients zone Lomé centre",
-                "sous_categorie": "Livraison",
-                "description": "Contrat mensuel : 40 à 60 livraisons/mois dans un rayon de 8 km autour de la boutique.",
-                "lieu": "Lomé - Tokoin, Agoè, Bé",
-                "budget": Decimal("180000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "normale",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {"assurance_colis": True},
-            },
-            {
-                "intitule": "Climatisation salle d'exposition 45 m²",
-                "sous_categorie": "Climatisation",
-                "description": "Fourniture et pose de 2 splits 2,5 CV pour la salle d'exposition climatisée.",
-                "lieu": "Lomé - Tokoin",
-                "budget": None,
-                "mode_budget": "sur_devis",
-                "urgence": "basse",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {"marque_preferee": "Midea ou équivalent"},
-            },
-            {
-                "intitule": "Réparation fuite réserve d'eau arrière-boutique",
-                "sous_categorie": "Plomberie",
-                "description": "Fuite au niveau du raccordement ONEA ; intervention rapide pour éviter dégâts stock.",
-                "lieu": "Lomé - Tokoin",
-                "budget": Decimal("95000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "urgente",
-                "flexible": False,
-                "statut": "en_cours",
-                "exigences": {"disponibilite_24h": False},
-            },
-            {
-                "intitule": "Éclairage LED vitrine et enseigne lumineuse",
-                "sous_categorie": "Électricité",
-                "description": "Remplacement néons par LED et branchement enseigne conforme CEET.",
-                "lieu": "Lomé - Tokoin",
-                "budget": Decimal("420000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "normale",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {},
-            },
-            {
-                "intitule": "Achat 3 PC portables + antivirus gestion stock",
-                "sous_categorie": "Fourniture matériel informatique",
-                "description": "3 PC i5, 8 Go RAM, Windows Pro ; logiciel gestion stock compatible Mobile Money.",
-                "lieu": "Lomé - Tokoin",
-                "budget": Decimal("1650000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "normale",
-                "flexible": False,
-                "statut": "ouverte",
-                "exigences": {"garantie_min_mois": 12},
-            },
-            {
-                "intitule": "Application inventaire temps réel",
-                "sous_categorie": "Développement logiciel",
-                "description": "App mobile Android pour inventaire avec scan code-barres et sync cloud.",
-                "lieu": "Lomé",
-                "budget": None,
-                "mode_budget": "sur_devis",
-                "urgence": "basse",
-                "flexible": True,
-                "statut": "en_cours",
-                "exigences": {"offline_mode": True},
-            },
-            {
-                "intitule": "Déménagement stock vers entrepôt Dassasgho",
-                "sous_categorie": "Déménagement",
-                "description": "Transport mobilier léger et 80 cartons sur 6 km, avec manutention.",
-                "lieu": "Lomé - Tokoin → Adidogomé",
-                "budget": Decimal("275000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "haute",
-                "flexible": False,
-                "statut": "pourvue",
-                "exigences": {"date_fixe": True},
-            },
-            {
-                "intitule": "Maintenance préventive climatiseurs boutique",
-                "sous_categorie": "Climatisation",
-                "description": "Contrat annuel : 2 visites/an nettoyage filtres et contrôle gaz.",
-                "lieu": "Lomé - Tokoin",
-                "budget": Decimal("120000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "basse",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {},
-            },
-        ],
+        "staff": {
+            "superadmin": ("Awa", "Ténin", "+226 70 10 20 30"),
+            "admin": ("Mamadou", "Kaboré", "+226 76 12 34 56"),
+            "admin2": ("Salimata", "Ouédraogo", "+226 66 98 76 54"),
+        },
+        "personnes": {
+            "f1": ("Amadou", "Sawadogo", "+226 75 21 45 18"),
+            "f2": ("Clarisse", "Paré", "+226 76 33 52 07"),
+            "f3": ("Seydou", "Sanou", "+226 66 45 08 62"),
+            "f4": ("Kadidia", "Traoré", "+226 65 17 29 84"),
+            "c1": ("Ibrahim", "Zongo", "+226 77 40 11 95"),
+            "c2": ("Aminata", "Savadogo", "+226 74 52 36 70"),
+            "c3": ("Issa", "Millogo", "+226 64 68 24 13"),
+            "c4": ("Mariam", "Koné", "+226 75 09 81 46"),
+        },
+        "entreprises": {
+            "f1": "Faso Bâtir Construction SARL",
+            "f2": "Kanazoé Digital",
+            "f3": "Sya Transport & Logistique",
+            "f4": "Houet Froid Services",
+            "c1": "Pharmacie Wend-Kuni",
+            "c3": "Karité Délices SARL",
+            "c4": "Auberge Les Manguiers",
+        },
+        "agro_produit": "beurre de karité",
+        "agro_secteur": "Agroalimentaire, transformation du karité",
+        "agro_export": "le beurre et le savon de karité",
+        "agrement_btp": "Agrément technique BTP (ministère des Infrastructures)",
     },
-    "client2_demo": {
-        "raison_sociale": "Restaurant Chez Aïssata",
-        "secteur_activite": "Restauration, cuisine locale",
-        "taille_entreprise": "TPE (12 employés)",
-        "frequence_besoins": "trimestrielle",
-        "mode_paiement_preferes": ["Espèces", "TMoney"],
-        "plage_budget": {"min": 50000, "max": 1800000},
-        "emplacement": {
-            "ville": "Sokodé",
-            "quartier": "Kparatao",
-            "adresse": "Rue du Commerce, quartier Kparatao",
-            "latitude": 8.9833,
-            "longitude": 1.1450,
+    "tg": {
+        "ville1": "Lomé",
+        "ville2": "Sokodé",
+        "court1": "Lomé",
+        "court2": "Sokodé",
+        "environs1": ["Tsévié", "Aného"],
+        "environs2": ["Kara", "Bafilo"],
+        "pays_voisins": "Bénin et Ghana",
+        "electricite": "CEET",
+        "eau": "TdE",
+        "mobile_money": ["TMoney", "Flooz"],
+        "quartiers": {
+            "f1": ("Agoè", 6.2220, 1.2050, "Agoè Assiyéyé, près du marché"),
+            "f2": ("Tokoin", 6.1480, 1.2200, "Boulevard du 13 Janvier, Tokoin Hôpital"),
+            "c1": ("Bé", 6.1380, 1.2380, "Rue du marché de Bé, en face de l'église"),
+            "c2": ("Adidogomé", 6.1630, 1.1530, "Adidogomé Sagbado, après la station"),
+            "f3": ("Komah", 8.9920, 1.1450, "Route de Kara, gare routière de Komah"),
+            "f4": ("Centre", 8.9840, 1.1350, "Rue du grand marché, atelier bleu"),
+            "c3": ("Kpangalam", 8.9700, 1.1280, "Kpangalam, magasin de la coopérative"),
+            "c4": ("Kparatao", 9.0050, 1.1250, "Route de Kparatao, à 300 m du carrefour"),
         },
-        "besoins": [
-            {
-                "intitule": "Réfection plomberie cuisine professionnelle",
-                "sous_categorie": "Plomberie",
-                "description": "Remplacement tuyauterie évier triple bac et évacuation graisses conforme hygiène.",
-                "lieu": "Sokodé - Kparatao",
-                "budget": Decimal("580000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "haute",
-                "flexible": False,
-                "statut": "ouverte",
-                "exigences": {"intervention_hors_service": True},
-            },
-            {
-                "intitule": "Mise aux normes tableau électrique restaurant",
-                "sous_categorie": "Électricité",
-                "description": "Révision installation 380V pour four et chambres froides ; mise à la terre.",
-                "lieu": "Sokodé - Kparatao",
-                "budget": None,
-                "mode_budget": "sur_devis",
-                "urgence": "normale",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {"certificat_conformite": True},
-            },
-            {
-                "intitule": "Réparation chambre froide 12 m³",
-                "sous_categorie": "Électroménager",
-                "description": "Chambre froide ne maintient plus -2°C ; diagnostic compresseur et recharge.",
-                "lieu": "Sokodé - Kparatao",
-                "budget": Decimal("320000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "urgente",
-                "flexible": False,
-                "statut": "en_cours",
-                "exigences": {},
-            },
-            {
-                "intitule": "Menu digital QR code et page Facebook",
-                "sous_categorie": "Développement web",
-                "description": "Mini-site menu avec photos plats, prix FCFA et lien commande WhatsApp.",
-                "lieu": "Sokodé",
-                "budget": Decimal("250000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "basse",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {},
-            },
-            {
-                "intitule": "Livraison plateaux repas entreprises centre-ville",
-                "sous_categorie": "Livraison",
-                "description": "Livraison 15-25 plateaux/jour entre 11h30 et 13h dans Sokodé centre.",
-                "lieu": "Sokodé - Komah, Kparatao",
-                "budget": Decimal("200000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "normale",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {"vehicule_isotherme": True},
-            },
-            {
-                "intitule": "Climatisation salle climatisée 30 couverts",
-                "sous_categorie": "Climatisation",
-                "description": "Entretien 3 splits avant saison chaude ; nettoyage et contrôle pression.",
-                "lieu": "Sokodé - Kparatao",
-                "budget": Decimal("85000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "normale",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {},
-            },
-            {
-                "intitule": "Extension terrasse maçonnerie 20 m²",
-                "sous_categorie": "Maçonnerie",
-                "description": "Dalle béton et muret pour terrasse couverte côté rue.",
-                "lieu": "Sokodé - Kparatao",
-                "budget": None,
-                "mode_budget": "sur_devis",
-                "urgence": "basse",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {"permis_mairie": "en cours"},
-            },
-            {
-                "intitule": "Support caisse tactile en panne",
-                "sous_categorie": "Support informatique",
-                "description": "Caisse Android bloquée après coupure courant ; récupération données ventes.",
-                "lieu": "Sokodé - Kparatao",
-                "budget": Decimal("45000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "urgente",
-                "flexible": False,
-                "statut": "en_cours",
-                "exigences": {},
-            },
-            {
-                "intitule": "Déménagement cuisine vers nouveau local Kodeni",
-                "sous_categorie": "Déménagement",
-                "description": "Démontage équipements lourds et transport sur 4 km.",
-                "lieu": "Sokodé - Kparatao → Tchawanda",
-                "budget": Decimal("480000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "haute",
-                "flexible": False,
-                "statut": "pourvue",
-                "exigences": {},
-            },
-            {
-                "intitule": "Logiciel gestion stocks et commandes fournisseurs",
-                "sous_categorie": "Développement logiciel",
-                "description": "Suivi matières premières, alertes seuil et historique prix achat.",
-                "lieu": "Sokodé",
-                "budget": Decimal("900000"),
-                "mode_budget": "budget_fixe",
-                "urgence": "basse",
-                "flexible": True,
-                "statut": "ouverte",
-                "exigences": {},
-            },
-        ],
+        "staff": {
+            "superadmin": ("Afi", "Mensah", "+228 90 10 20 30"),
+            "admin": ("Kossi", "Agbéko", "+228 91 12 34 56"),
+            "admin2": ("Ayaba", "Lawson", "+228 98 76 54 32"),
+        },
+        "personnes": {
+            "f1": ("Komla", "Adjovi", "+228 90 21 45 18"),
+            "f2": ("Akouvi", "Amegah", "+228 92 33 52 07"),
+            "f3": ("Issifou", "Tchakondo", "+228 99 45 08 62"),
+            "f4": ("Rachida", "Ouro-Agoro", "+228 97 17 29 84"),
+            "c1": ("Koffi", "Agbodjan", "+228 93 40 11 95"),
+            "c2": ("Edem", "Kpodar", "+228 96 52 36 70"),
+            "c3": ("Moubarak", "Tchédré", "+228 70 68 24 13"),
+            "c4": ("Nafissatou", "Bawa", "+228 79 09 81 46"),
+        },
+        "entreprises": {
+            "f1": "Togo Bâtir SARL",
+            "f2": "Lomé Digital Lab",
+            "f3": "Tchaoudjo Transport",
+            "f4": "Sokodé Froid Services",
+            "c1": "Pharmacie de la Paix",
+            "c3": "Coopérative Soja Tchaoudjo",
+            "c4": "Hôtel Le Relais de Sokodé",
+        },
+        "agro_produit": "soja en sacs",
+        "agro_secteur": "Agroalimentaire, collecte et vente de soja",
+        "agro_export": "le soja et le tourteau",
+        "agrement_btp": "Agrément du ministère des Travaux publics",
     },
 }
 
-# Suite des clients 03-10, structure compacte mais réaliste
-def _client_bulk(idx, raison, secteur, ville, quartier, lat, lng, adresse, besoins_specs):
-    key = f"client_bulk_{idx:02d}"
-    return key, {
-        "raison_sociale": raison,
-        "secteur_activite": secteur,
-        "taille_entreprise": "PME" if idx % 2 else "TPE",
-        "frequence_besoins": ["mensuelle", "trimestrielle", "ponctuelle"][idx % 3],
-        "mode_paiement_preferes": [["TMoney", "Virement"], ["Flooz", "Espèces"], ["TMoney", "Chèque"]][idx % 3],
-        "plage_budget": {"min": 80000, "max": 3500000},
-        "emplacement": {"ville": ville, "quartier": quartier, "adresse": adresse, "latitude": lat, "longitude": lng},
-        "besoins": besoins_specs,
+# Formules Premium : prix de lancement (FCFA / 12 mois).
+PRIX_PREMIUM = {"client": 15000, "fournisseur": 30000}
+
+
+def _place(F, key):
+    quartier, lat, lng, adresse = F["quartiers"][key]
+    ville = F["ville1"] if key in ("f1", "f2", "c1", "c2") else F["ville2"]
+    return {
+        "ville": ville,
+        "quartier": quartier,
+        "adresse": f"{adresse}, {ville}",
+        "latitude": lat,
+        "longitude": lng,
     }
 
 
-_extra_clients = [
-    _client_bulk(
-        3, "Agro Togo SA", "Agroalimentaire, transformation mangue",
-        "Lomé", "Bé", 6.1378, 1.2125,
-        "Zone industrielle Bé, lot 14",
-        [
-            {"intitule": "Maintenance ligne conditionnement fruits", "sous_categorie": "Électroménager", "description": "Tunnel de conditionnement en panne intermittente.", "lieu": "Lomé - Bé", "budget": Decimal("450000"), "mode_budget": "budget_fixe", "urgence": "urgente", "flexible": False, "statut": "ouverte", "exigences": {"arret_production": True}},
-            {"intitule": "Transport palettes vers entrepôt frais Lomé", "sous_categorie": "Livraison", "description": "10 palettes/semaine vers zone fraîche Agoè.", "lieu": "Lomé", "budget": Decimal("220000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {"temperature_controlee": True}},
-            {"intitule": "Installation groupe électrogène 50 kVA", "sous_categorie": "Électricité", "description": "Alimentation de secours pour ligne de production.", "lieu": "Lomé - Bé", "budget": None, "mode_budget": "sur_devis", "urgence": "haute", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Logiciel traçabilité lots export", "sous_categorie": "Développement logiciel", "description": "Traçabilité lot → conteneur pour conformité export UE.", "lieu": "Lomé", "budget": Decimal("2100000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Réparation fuite réseau eau process", "sous_categorie": "Plomberie", "description": "Fuite sur circuit eau osmosée.", "lieu": "Lomé - Bé", "budget": Decimal("125000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "en_cours", "exigences": {}},
-            {"intitule": "Climatisation bureau qualité 25 m²", "sous_categorie": "Climatisation", "description": "Bureau laboratoire qualité à maintenir à 24°C.", "lieu": "Lomé - Bé", "budget": Decimal("380000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Extension dalle stockage 80 m²", "sous_categorie": "Maçonnerie", "description": "Dalle béton armé pour zone stockage sec.", "lieu": "Lomé - Bé", "budget": None, "mode_budget": "sur_devis", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Site web vitrine exportateur agro", "sous_categorie": "Développement web", "description": "Site FR/EN présentation certifications et catalogue.", "lieu": "Lomé", "budget": Decimal("950000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Déménagement bureau vers nouveau hangar", "sous_categorie": "Déménagement", "description": "Bureaux et archivage sur 3 km.", "lieu": "Lomé", "budget": Decimal("310000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "pourvue", "exigences": {}},
-            {"intitule": "Support réseau et sauvegarde serveur", "sous_categorie": "Support informatique", "description": "NAS + sauvegarde quotidienne données production.", "lieu": "Lomé - Bé", "budget": Decimal("275000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-        ],
-    ),
-    _client_bulk(
-        4, "Clinique Espoir", "Santé, cabinet médical",
-        "Lomé", "Koulouba", 12.3656, -1.5339,
-        "Avenue Charles de Gaulle, Koulouba",
-        [
-            {"intitule": "Réseau informatique 12 postes + DMP", "sous_categorie": "Support informatique", "description": "Réseau sécurisé dossiers patients et accès médecins.", "lieu": "Lomé - Koulouba", "budget": Decimal("890000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "ouverte", "exigences": {"confidentialite": "RGPD local"}},
-            {"intitule": "Fourniture 5 PC + imprimante médicale", "sous_categorie": "Fourniture matériel informatique", "description": "Postes accueil, secrétariat et salle soins.", "lieu": "Lomé - Koulouba", "budget": Decimal("1420000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Climatisation salles consultation (4 splits)", "sous_categorie": "Climatisation", "description": "Confort patients ; entretien semestriel inclus souhaité.", "lieu": "Lomé - Koulouba", "budget": None, "mode_budget": "sur_devis", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Mise aux normes électrique bloc opératoire léger", "sous_categorie": "Électricité", "description": "Installation onduleur et ligne dédiée matériel.", "lieu": "Lomé - Koulouba", "budget": Decimal("720000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "en_cours", "exigences": {}},
-            {"intitule": "Plomberie salles de soins et stérilisation", "sous_categorie": "Plomberie", "description": "Points d'eau et évacuation conformes normes hygiène.", "lieu": "Lomé - Koulouba", "budget": Decimal("540000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Livraison réactifs et consommables labo", "sous_categorie": "Livraison", "description": "Livraison hebdomadaire depuis fournisseur secteur 30.", "lieu": "Lomé", "budget": Decimal("95000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Application prise de rendez-vous en ligne", "sous_categorie": "Développement web", "description": "RDV en ligne + rappels SMS pour patients.", "lieu": "Lomé", "budget": Decimal("680000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Réparation congélateur vaccins", "sous_categorie": "Électroménager", "description": "Congélateur -20°C alarme ; chaîne du froid vaccins.", "lieu": "Lomé - Koulouba", "budget": Decimal("185000"), "mode_budget": "budget_fixe", "urgence": "urgente", "flexible": False, "statut": "en_cours", "exigences": {}},
-            {"intitule": "Aménagement salle d'attente", "sous_categorie": "Maçonnerie", "description": "Cloisons et carrelage salle d'attente 35 m².", "lieu": "Lomé - Koulouba", "budget": None, "mode_budget": "sur_devis", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Déménagement archive vers local annexe", "sous_categorie": "Déménagement", "description": "Archives papier et matériel sur 2 km.", "lieu": "Lomé - Koulouba", "budget": Decimal("165000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "pourvue", "exigences": {}},
-        ],
-    ),
-    _client_bulk(
-        5, "École Les Leaders", "Éducation, école privée",
-        "Sokodé", "Colsama", 11.1698, -4.3030,
-        "Secteur 21, quartier Colsama",
-        [
-            {"intitule": "Portail web inscriptions et notes parents", "sous_categorie": "Développement web", "description": "Espace parents : notes, absences, paiement frais scolaires.", "lieu": "Sokodé - Colsama", "budget": Decimal("1100000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Wi-Fi campus 8 salles + labo informatique", "sous_categorie": "Support informatique", "description": "Couverture Wi-Fi filtrée élèves / admin.", "lieu": "Sokodé - Colsama", "budget": Decimal("520000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Climatisation 6 salles de classe", "sous_categorie": "Climatisation", "description": "Splits 2 CV par salle avant rentrée octobre.", "lieu": "Sokodé - Colsama", "budget": None, "mode_budget": "sur_devis", "urgence": "haute", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Réfection électrique bâtiment administratif", "sous_categorie": "Électricité", "description": "Tableau vétuste ; mise aux normes CEET.", "lieu": "Sokodé - Colsama", "budget": Decimal("610000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Plomberie sanitaires élèves (20 cabines)", "sous_categorie": "Plomberie", "description": "Rénovation sanitaires bloc A et B.", "lieu": "Sokodé - Colsama", "budget": Decimal("780000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "en_cours", "exigences": {"vacances_scolaires": True}},
-            {"intitule": "Logiciel gestion emplois du temps", "sous_categorie": "Développement logiciel", "description": "Planning professeurs et salles sans conflit.", "lieu": "Sokodé", "budget": Decimal("750000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Livraison fournitures papeterie mensuelle", "sous_categorie": "Livraison", "description": "Livraison récurrente depuis fournisseur Sokodé centre.", "lieu": "Sokodé", "budget": Decimal("65000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Mur de clôture effondré secteur cour", "sous_categorie": "Maçonnerie", "description": "Reconstruction 12 m linéaires mur parpaing.", "lieu": "Sokodé - Colsama", "budget": Decimal("420000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "30 PC reconditionnés labo informatique", "sous_categorie": "Fourniture matériel informatique", "description": "Parc élèves cycle secondaire.", "lieu": "Sokodé - Colsama", "budget": Decimal("2400000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "en_cours", "exigences": {}},
-            {"intitule": "Déménagement bibliothèque bâtiment B", "sous_categorie": "Déménagement", "description": "3000 volumes et rayonnages sur site.", "lieu": "Sokodé - Colsama", "budget": Decimal("195000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "pourvue", "exigences": {}},
-        ],
-    ),
-    _client_bulk(
-        6, "Salon Élégance Mariam", "Services, coiffure & esthétique",
-        "Lomé", "Dassasgho", 12.3745, -1.4832,
-        "Rue 12.32, Dassasgho",
-        [
-            {"intitule": "Installation électrique postes coiffure", "sous_categorie": "Électricité", "description": "6 postes avec prises dédiées sèche-cheveux professionnels.", "lieu": "Lomé - Dassasgho", "budget": Decimal("295000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Climatisation salon 90 m²", "sous_categorie": "Climatisation", "description": "3 splits pour confort clientèle.", "lieu": "Lomé - Dassasgho", "budget": None, "mode_budget": "sur_devis", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Plomberie lavabos et bac à shampooing", "sous_categorie": "Plomberie", "description": "4 points eau chaude/froide et évacuation.", "lieu": "Lomé - Dassasgho", "budget": Decimal("210000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Réservation en ligne prestations", "sous_categorie": "Développement web", "description": "Prise de RDV coiffure/onglerie avec rappel SMS.", "lieu": "Lomé", "budget": Decimal("320000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Livraison produits coiffure grossiste", "sous_categorie": "Livraison", "description": "Livraison bi-mensuelle depuis marché central.", "lieu": "Lomé", "budget": Decimal("40000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Carrelage et peinture espace accueil", "sous_categorie": "Maçonnerie", "description": "Rénovation sol et murs espace d'accueil.", "lieu": "Lomé - Dassasgho", "budget": Decimal("480000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "en_cours", "exigences": {}},
-            {"intitule": "Caisse tactile + logiciel caisse", "sous_categorie": "Fourniture matériel informatique", "description": "Tablette caisse et ticket fiscal simplifié.", "lieu": "Lomé - Dassasgho", "budget": Decimal("185000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Support réseau salon", "sous_categorie": "Support informatique", "description": "Installation box 4G pro et Wi-Fi invités.", "lieu": "Lomé - Dassasgho", "budget": Decimal("75000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Déménagement vers local plus grand Tampouy", "sous_categorie": "Déménagement", "description": "Mobilier salon et équipements sur 5 km.", "lieu": "Lomé - Dassasgho → Tampouy", "budget": Decimal("340000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "pourvue", "exigences": {}},
-            {"intitule": "Réparation climatiseur accueil", "sous_categorie": "Climatisation", "description": "Split 3 CV ne refroidit plus.", "lieu": "Lomé - Dassasgho", "budget": Decimal("65000"), "mode_budget": "budget_fixe", "urgence": "urgente", "flexible": False, "statut": "en_cours", "exigences": {}},
-        ],
-    ),
-    _client_bulk(
-        7, "FasoShop E-commerce", "Commerce en ligne, marketplace locale",
-        "Lomé", "Tampouy", 12.3987, -1.5421,
-        "Cité An II, Tampouy",
-        [
-            {"intitule": "Plateforme marketplace FasoShop v2", "sous_categorie": "Développement web", "description": "Refonte avec paiement Orange/Flooz et suivi commandes.", "lieu": "Lomé - Tampouy", "budget": Decimal("2800000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "API logistique partenaires livraison", "sous_categorie": "Développement logiciel", "description": "Intégration 3 transporteurs pour tracking colis.", "lieu": "Lomé", "budget": None, "mode_budget": "sur_devis", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Contrat livraison last-mile Lomé", "sous_categorie": "Livraison", "description": "200+ colis/jour secteurs 15, 17, 30.", "lieu": "Lomé", "budget": Decimal("450000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Serveur et sauvegarde cloud", "sous_categorie": "Support informatique", "description": "Hébergement, monitoring et backup quotidien.", "lieu": "Lomé - Tampouy", "budget": Decimal("180000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Open-space équipe 15 personnes", "sous_categorie": "Électricité", "description": "Éclairage LED et prises pour open-space.", "lieu": "Lomé - Tampouy", "budget": Decimal("350000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Climatisation salle serveur", "sous_categorie": "Climatisation", "description": "Clim dédiée local technique 12 m².", "lieu": "Lomé - Tampouy", "budget": Decimal("290000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "en_cours", "exigences": {}},
-            {"intitule": "Déménagement entrepôt préparation commandes", "sous_categorie": "Déménagement", "description": "Entrepôt 200 m² vers zone industrielle.", "lieu": "Lomé", "budget": None, "mode_budget": "sur_devis", "urgence": "haute", "flexible": False, "statut": "en_cours", "exigences": {}},
-            {"intitule": "10 PC bureautique équipe support", "sous_categorie": "Fourniture matériel informatique", "description": "Postes support client et ops.", "lieu": "Lomé - Tampouy", "budget": Decimal("980000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Réparation onduleur salle serveur", "sous_categorie": "Électroménager", "description": "Onduleur 3 kVA défaillant.", "lieu": "Lomé - Tampouy", "budget": Decimal("95000"), "mode_budget": "budget_fixe", "urgence": "urgente", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Aménagement mezzanine stock", "sous_categorie": "Maçonnerie", "description": "Structure métallique + plancher mezzanine.", "lieu": "Lomé", "budget": Decimal("890000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "pourvue", "exigences": {}},
-        ],
-    ),
-    _client_bulk(
-        8, "Imprimerie Fatou", "Imprimerie & communication",
-        "Sokodé", "Belleville", 11.1856, -4.2878,
-        "Avenue Guillaume, Belleville",
-        [
-            {"intitule": "Maintenance presse offset et coupe", "sous_categorie": "Électroménager", "description": "Panne système aspiration presse.", "lieu": "Sokodé - Belleville", "budget": Decimal("380000"), "mode_budget": "budget_fixe", "urgence": "urgente", "flexible": False, "statut": "en_cours", "exigences": {}},
-            {"intitule": "Réseau 6 postes PAO Mac/PC", "sous_categorie": "Support informatique", "description": "Réseau gigabit et partage fichiers impression.", "lieu": "Sokodé - Belleville", "budget": Decimal("220000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Site web devis en ligne", "sous_categorie": "Développement web", "description": "Calculateur devis flyers, cartes de visite, banderoles.", "lieu": "Sokodé", "budget": Decimal("420000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Renforcement dalle atelier 150 m²", "sous_categorie": "Maçonnerie", "description": "Fissures dalle ; reprise structurelle.", "lieu": "Sokodé - Belleville", "budget": None, "mode_budget": "sur_devis", "urgence": "haute", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Électricité atelier 380V machines", "sous_categorie": "Électricité", "description": "Ligne dédiée machines lourdes.", "lieu": "Sokodé - Belleville", "budget": Decimal("550000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Livraison impressions vers clients Sokodé", "sous_categorie": "Livraison", "description": "Tournée quotidienne livraison gros tirages.", "lieu": "Sokodé", "budget": Decimal("120000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Climatisation salle découpe", "sous_categorie": "Climatisation", "description": "1 split pour zone découpe et stock papier.", "lieu": "Sokodé - Belleville", "budget": Decimal("175000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Plomberie évacuation eaux usées atelier", "sous_categorie": "Plomberie", "description": "Bac récupération et évacuation conforme.", "lieu": "Sokodé - Belleville", "budget": Decimal("145000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "2 Mac mini + écrans calibration", "sous_categorie": "Fourniture matériel informatique", "description": "Postes PAO couleur certifiés.", "lieu": "Sokodé - Belleville", "budget": Decimal("1100000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Déménagement machine offset", "sous_categorie": "Déménagement", "description": "Déplacement machine 4 tonnes même ville.", "lieu": "Sokodé - Belleville", "budget": Decimal("620000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "pourvue", "exigences": {}},
-        ],
-    ),
-    _client_bulk(
-        9, "Garage Oumar Auto", "Automobile, garage mécanique",
-        "Lomé", "Bé", 6.1378, 1.2125,
-        "Route d'Atakpamé, Bé",
-        [
-            {"intitule": "Électricité fosse et pont élévateur", "sous_categorie": "Électricité", "description": "Alimentation pont 3T et éclairage fosse.", "lieu": "Lomé - Bé", "budget": Decimal("410000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Dalle béton extension atelier", "sous_categorie": "Maçonnerie", "description": "Extension 60 m² pour 2 véhicules supplémentaires.", "lieu": "Lomé - Bé", "budget": None, "mode_budget": "sur_devis", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Climatisation bureau accueil clients", "sous_categorie": "Climatisation", "description": "Split 2 CV bureau 18 m².", "lieu": "Lomé - Bé", "budget": Decimal("155000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Plomberie lavage haute pression", "sous_categorie": "Plomberie", "description": "Réseau eau lavage véhicules et évacuation.", "lieu": "Lomé - Bé", "budget": Decimal("198000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Logiciel devis et facturation garage", "sous_categorie": "Développement logiciel", "description": "Devis pièces, main d'œuvre, historique véhicules.", "lieu": "Lomé", "budget": Decimal("550000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Livraison pièces détachées grossiste", "sous_categorie": "Livraison", "description": "2 livraisons/jour depuis zone industrielle.", "lieu": "Lomé", "budget": Decimal("90000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Compresseur et outillage, réparation", "sous_categorie": "Électroménager", "description": "Compresseur 500L en panne.", "lieu": "Lomé - Bé", "budget": Decimal("125000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "en_cours", "exigences": {}},
-            {"intitule": "PC diagnostic + imprimante factures", "sous_categorie": "Fourniture matériel informatique", "description": "Poste diagnostic OBD et facturation.", "lieu": "Lomé - Bé", "budget": Decimal("320000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Site web prise de RDV atelier", "sous_categorie": "Développement web", "description": "RDV vidange, freinage, clim auto.", "lieu": "Lomé", "budget": Decimal("280000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Déménagement équipement vers nouveau box", "sous_categorie": "Déménagement", "description": "Pont, compresseur, armoires sur 3 km.", "lieu": "Lomé - Bé", "budget": Decimal("385000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "pourvue", "exigences": {}},
-        ],
-    ),
-    _client_bulk(
-        10, "Cabinet Binta Conseil", "Services administratifs, conseil PME",
-        "Lomé", "Koulouba", 12.3656, -1.5339,
-        "Immeuble Kadiogo, Koulouba",
-        [
-            {"intitule": "Intranet partage documents clients", "sous_categorie": "Développement web", "description": "Espace sécurisé dépôt liasses fiscales et PV.", "lieu": "Lomé - Koulouba", "budget": Decimal("750000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {"chiffrement": True}},
-            {"intitule": "Support informatique mensuel 8 postes", "sous_categorie": "Support informatique", "description": "Contrat maintenance : mises à jour, antivirus, helpdesk.", "lieu": "Lomé - Koulouba", "budget": Decimal("120000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Déménagement bureau secteur 4", "sous_categorie": "Déménagement", "description": "Bureaux, archives et mobilier sur 4 km.", "lieu": "Lomé - Koulouba → secteur 4", "budget": Decimal("290000"), "mode_budget": "budget_fixe", "urgence": "haute", "flexible": False, "statut": "en_cours", "exigences": {}},
-            {"intitule": "Climatisation 3 salles réunion", "sous_categorie": "Climatisation", "description": "Confort clients en réunion.", "lieu": "Lomé - Koulouba", "budget": None, "mode_budget": "sur_devis", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Électricité baie serveur et onduleur", "sous_categorie": "Électricité", "description": "Ligne dédiée NAS et onduleur 5 kVA.", "lieu": "Lomé - Koulouba", "budget": Decimal("265000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Logiciel suivi missions consultants", "sous_categorie": "Développement logiciel", "description": "Timesheet, facturation et reporting activité.", "lieu": "Lomé", "budget": Decimal("1300000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Livraison courrier et dossiers clients", "sous_categorie": "Livraison", "description": "Coursier quotidien tribunaux et DGI.", "lieu": "Lomé centre", "budget": Decimal("85000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Rénovation cloison open-space", "sous_categorie": "Maçonnerie", "description": "Cloisons placo 4 bureaux fermés.", "lieu": "Lomé - Koulouba", "budget": Decimal("380000"), "mode_budget": "budget_fixe", "urgence": "basse", "flexible": True, "statut": "ouverte", "exigences": {}},
-            {"intitule": "5 laptops + docking stations", "sous_categorie": "Fourniture matériel informatique", "description": "Équipe consultants terrain.", "lieu": "Lomé - Koulouba", "budget": Decimal("1750000"), "mode_budget": "budget_fixe", "urgence": "normale", "flexible": False, "statut": "ouverte", "exigences": {}},
-            {"intitule": "Plomberie sanitaires étage", "sous_categorie": "Plomberie", "description": "Fuite récurrente sanitaires étage 2.", "lieu": "Lomé - Koulouba", "budget": Decimal("72000"), "mode_budget": "budget_fixe", "urgence": "urgente", "flexible": False, "statut": "pourvue", "exigences": {}},
-        ],
-    ),
-]
+def _person(F, key, username, email):
+    first_name, last_name, telephone = F["personnes"][key]
+    return {
+        "key": key,
+        "username": username,
+        "email": email,
+        "first_name": first_name,
+        "last_name": last_name,
+        "telephone": telephone,
+        "emplacement": _place(F, key),
+    }
 
-for _key, _data in _extra_clients:
-    CLIENTS[_key] = _data
 
-FOURNISSEURS = {
-    "fournisseur_demo": {
-        "raison_sociale": "Lomé Digital Solutions SARL",
-        "domaine": "Informatique & Digital",
-        "annees_experience": 9,
-        "certifications": ["Développeur certifié Django", "Partenaire Orange Cloud"],
-        "note_moyenne": Decimal("4.65"),
-        "services_effectues": 142,
-        "tarif_horaire": Decimal("18000"),
-        "abonnement_type": "premium",
-        "zones": ["Lomé", "Kara", "Atakpamé"],
-        "emplacement": {"ville": "Lomé", "quartier": "Tokoin", "adresse": "Rue 15.42, Tokoin", "latitude": 6.1725, "longitude": 1.2314},
-        "disponibilites": {"lun-ven": "08h-19h", "sam": "09h-13h"},
-        "prestations": [
-            {"intitule": "Site vitrine PME avec Mobile Money", "sous_categorie": "Développement web", "description": "Site 5-8 pages, responsive, intégration TMoney / Flooz, hébergement 1 an inclus.", "mode_tarification": "forfait", "tarif_min": Decimal("650000"), "tarif_max": Decimal("1800000"), "caracteristiques": {"delai_jours": 45, "pages": 8, "cms": "sur mesure"}},
-            {"intitule": "Application web gestion commerciale", "sous_categorie": "Développement logiciel", "description": "Stock, ventes, factures PDF et tableau de bord dirigeant.", "mode_tarification": "devis", "tarif_min": Decimal("1500000"), "tarif_max": Decimal("4500000"), "caracteristiques": {"utilisateurs": 20}},
-            {"intitule": "Maintenance informatique PME (forfait mensuel)", "sous_categorie": "Support informatique", "description": "Jusqu'à 15 postes : antivirus, sauvegarde, hotline 5j/7.", "mode_tarification": "forfait", "tarif_min": Decimal("85000"), "tarif_max": Decimal("150000"), "caracteristiques": {"postes": 15}},
-            {"intitule": "Pack 5 PC bureautique + installation", "sous_categorie": "Fourniture matériel informatique", "description": "PC i5, 8 Go, SSD 256 Go, Windows Pro, livraison et paramétrage.", "mode_tarification": "fixe", "tarif_min": Decimal("1250000"), "tarif_max": Decimal("1450000"), "caracteristiques": {"garantie_mois": 24}},
-        ],
-    },
-    "presta_sarl": {
-        "raison_sociale": "BTP Horizon Togo SARL",
-        "domaine": "BTP & Travaux",
-        "annees_experience": 14,
-        "certifications": ["Qualibat équivalent BF", "Assurance décennale locale"],
-        "note_moyenne": Decimal("4.40"),
-        "services_effectues": 287,
-        "tarif_horaire": Decimal("12000"),
-        "abonnement_type": "premium",
-        "zones": ["Lomé", "Sokodé", "Kpalimé"],
-        "emplacement": {"ville": "Lomé", "quartier": "Bé", "adresse": "Zone industrielle Bé, parcelle 8", "latitude": 6.1378, "longitude": 1.2125},
-        "disponibilites": {"lun-sam": "07h-18h"},
-        "prestations": [
-            {"intitule": "Dépannage plomberie urgent 24h Lomé", "sous_categorie": "Plomberie", "description": "Fuites, WC, chauffe-eau ; intervention sous 4h en zone Lomé centre.", "mode_tarification": "forfait", "tarif_min": Decimal("25000"), "tarif_max": Decimal("180000"), "caracteristiques": {"urgence": True}},
-            {"intitule": "Installation électrique maison et commerce", "sous_categorie": "Électricité", "description": "Tableau, prises, mise à la terre, conformité CEET.", "mode_tarification": "devis", "tarif_min": Decimal("150000"), "tarif_max": Decimal("2500000"), "caracteristiques": {}},
-            {"intitule": "Construction murs et dalles béton armé", "sous_categorie": "Maçonnerie", "description": "Gros œuvre, fondations, murs parpaing et dalles.", "mode_tarification": "devis", "tarif_min": Decimal("800000"), "tarif_max": Decimal("15000000"), "caracteristiques": {"equipe": "6 maçons"}},
-        ],
-    },
-    "fournisseur_bulk_03": {
-        "raison_sociale": "Faso Livraison Express",
-        "domaine": "Transport & Logistique",
-        "annees_experience": 6,
-        "certifications": ["Carte transporteur urbain Lomé"],
-        "note_moyenne": Decimal("4.20"),
-        "services_effectues": 98,
-        "tarif_horaire": Decimal("8000"),
-        "abonnement_type": "standard",
-        "zones": ["Lomé", "Tsévié", "Komsilga"],
-        "emplacement": {"ville": "Lomé", "quartier": "Tampouy", "adresse": "Cité An III, dépôt colis Tampouy", "latitude": 12.3995, "longitude": -1.5410},
-        "disponibilites": {"lun-dim": "07h-20h"},
-        "prestations": [
-            {"intitule": "Livraison colis express Lomé", "sous_categorie": "Livraison", "description": "Colis < 30 kg, livraison J+0 ou J+1 selon secteur.", "mode_tarification": "forfait", "tarif_min": Decimal("1500"), "tarif_max": Decimal("8000"), "caracteristiques": {"poids_max_kg": 30}},
-            {"intitule": "Déménagement bureau et habitation", "sous_categorie": "Déménagement", "description": "Camion 20 m³, 3 manutentionnaires, emballage optionnel.", "mode_tarification": "devis", "tarif_min": Decimal("150000"), "tarif_max": Decimal("850000"), "caracteristiques": {"volume_m3": 20}},
-            {"intitule": "Tournée e-commerce quotidienne", "sous_categorie": "Livraison", "description": "Contrat mensuel boutiques en ligne : 50-300 colis/mois.", "mode_tarification": "forfait", "tarif_min": Decimal("120000"), "tarif_max": Decimal("450000"), "caracteristiques": {}},
-        ],
-    },
-    "fournisseur_bulk_04": {
-        "raison_sociale": "ClimaFroid Togo",
-        "domaine": "Maintenance & Réparation",
-        "annees_experience": 11,
-        "certifications": ["Technicien frigoriste certifié", "Habilitation fluides frigorigènes"],
-        "note_moyenne": Decimal("4.55"),
-        "services_effectues": 203,
-        "tarif_horaire": Decimal("14000"),
-        "abonnement_type": "premium",
-        "zones": ["Lomé", "Sokodé"],
-        "emplacement": {"ville": "Sokodé", "quartier": "Kparatao", "adresse": "Rue 25, Kparatao", "latitude": 8.9833, "longitude": 1.1450},
-        "disponibilites": {"lun-ven": "08h-18h", "sam": "08h-12h"},
-        "prestations": [
-            {"intitule": "Installation climatiseur split 1 à 3 CV", "sous_categorie": "Climatisation", "description": "Fourniture + pose, garantie 1 an main d'œuvre.", "mode_tarification": "forfait", "tarif_min": Decimal("185000"), "tarif_max": Decimal("450000"), "caracteristiques": {"marques": ["Midea", "Gree", "LG"]}},
-            {"intitule": "Contrat entretien climatisation annuel", "sous_categorie": "Climatisation", "description": "2 passages/an : nettoyage filtres, contrôle gaz, performance.", "mode_tarification": "forfait", "tarif_min": Decimal("35000"), "tarif_max": Decimal("95000"), "caracteristiques": {"splits": "jusqu'à 4"}},
-            {"intitule": "Réparation chambre froide et congélateurs pro", "sous_categorie": "Électroménager", "description": "Diagnostic, recharge gaz, remplacement compresseur.", "mode_tarification": "devis", "tarif_min": Decimal("45000"), "tarif_max": Decimal("650000"), "caracteristiques": {}},
-        ],
-    },
-    "fournisseur_bulk_05": {
-        "raison_sociale": "ÉlectroPro Lomé",
-        "domaine": "BTP & Travaux",
-        "annees_experience": 8,
-        "certifications": ["Électricien qualifié CEET"],
-        "note_moyenne": Decimal("4.30"),
-        "services_effectues": 156,
-        "tarif_horaire": Decimal("11000"),
-        "abonnement_type": "standard",
-        "zones": ["Lomé"],
-        "emplacement": {"ville": "Lomé", "quartier": "Dassasgho", "adresse": "Secteur 24, Dassasgho", "latitude": 12.3750, "longitude": -1.4840},
-        "disponibilites": {"lun-ven": "07h30-17h30"},
-        "prestations": [
-            {"intitule": "Mise aux normes tableau électrique", "sous_categorie": "Électricité", "description": "Audit, disjoncteurs différentiels, mise à la terre.", "mode_tarification": "devis", "tarif_min": Decimal("120000"), "tarif_max": Decimal("980000"), "caracteristiques": {}},
-            {"intitule": "Éclairage LED commerce et bureaux", "sous_categorie": "Électricité", "description": "Remplacement néons, calcul économies énergie.", "mode_tarification": "forfait", "tarif_min": Decimal("85000"), "tarif_max": Decimal("520000"), "caracteristiques": {}},
-            {"intitule": "Installation groupe électrogène PME", "sous_categorie": "Électricité", "description": "De 10 à 80 kVA, câblage et inverseur automatique.", "mode_tarification": "devis", "tarif_min": Decimal("800000"), "tarif_max": Decimal("6000000"), "caracteristiques": {}},
-        ],
-    },
-    "fournisseur_bulk_06": {
-        "raison_sociale": "Plomberie Sanitaire Plus",
-        "domaine": "BTP & Travaux",
-        "annees_experience": 10,
-        "certifications": [],
-        "note_moyenne": Decimal("4.15"),
-        "services_effectues": 178,
+def _staff(F):
+    rows = [
+        ("superadmin", "superadmin@demo.local", "super_admin"),
+        ("admin", "admin@demo.local", "administrateur"),
+        ("admin2", "admin2@demo.local", "administrateur"),
+    ]
+    staff = []
+    for username, email, utype in rows:
+        first_name, last_name, telephone = F["staff"][username]
+        staff.append({
+            "username": username,
+            "email": email,
+            "type_utilisateur": utype,
+            "first_name": first_name,
+            "last_name": last_name,
+            "telephone": telephone,
+        })
+    return staff
+
+
+def _fournisseurs(F):
+    v1, v2, c1, c2 = F["ville1"], F["ville2"], F["court1"], F["court2"]
+    E = F["entreprises"]
+    mm = " / ".join(F["mobile_money"])
+
+    f1 = _person(F, "f1", "fournisseur_demo", "fournisseur@demo.local")
+    f1.update({
+        "raison_sociale": E["f1"],
+        "annees_experience": 12,
+        "certifications": [F["agrement_btp"], "Assurance responsabilité civile professionnelle"],
+        "zones": [v1, *F["environs1"]],
         "tarif_horaire": Decimal("10000"),
-        "abonnement_type": "standard",
-        "zones": ["Lomé", "Aného"],
-        "emplacement": {"ville": "Lomé", "quartier": "Koulouba", "adresse": "Avenue de la Liberté, Koulouba", "latitude": 12.3660, "longitude": -1.5340},
-        "disponibilites": {"lun-sam": "08h-17h"},
-        "prestations": [
-            {"intitule": "Installation sanitaire complète maison", "sous_categorie": "Plomberie", "description": "Douches, WC, éviers, tuyauterie PER.", "mode_tarification": "devis", "tarif_min": Decimal("350000"), "tarif_max": Decimal("2200000"), "caracteristiques": {}},
-            {"intitule": "Débouchage et curage canalisations", "sous_categorie": "Plomberie", "description": "Intervention rapide canalisations bouchées.", "mode_tarification": "forfait", "tarif_min": Decimal("15000"), "tarif_max": Decimal("75000"), "caracteristiques": {}},
-        ],
-    },
-    "fournisseur_bulk_07": {
-        "raison_sociale": "Maçonnerie Solide BF",
-        "domaine": "BTP & Travaux",
-        "annees_experience": 16,
-        "certifications": ["Entreprise BTP enregistrée CCIB"],
-        "note_moyenne": Decimal("4.50"),
-        "services_effectues": 312,
-        "tarif_horaire": Decimal("13000"),
+        "disponibilites": {"lundi-samedi": "7 h - 18 h"},
         "abonnement_type": "premium",
-        "zones": ["Lomé", "Sokodé", "Bassar"],
-        "emplacement": {"ville": "Sokodé", "quartier": "Colsama", "adresse": "Zone artisanale Colsama", "latitude": 11.1705, "longitude": -4.3025},
-        "disponibilites": {"lun-sam": "07h-17h"},
         "prestations": [
-            {"intitule": "Construction mur parpaing et clôture", "sous_categorie": "Maçonnerie", "description": "Murs, piliers, portails ; devis au m².", "mode_tarification": "devis", "tarif_min": Decimal("25000"), "tarif_max": Decimal("45000"), "caracteristiques": {"unite": "FCFA/m²"}},
-            {"intitule": "Dalle béton armé et chape", "sous_categorie": "Maçonnerie", "description": "Terrassement, ferraillage, coulage dalle.", "mode_tarification": "devis", "tarif_min": Decimal("500000"), "tarif_max": Decimal("8000000"), "caracteristiques": {}},
+            {
+                "intitule": "Construction de villa clé en main",
+                "categorie": "BTP & Travaux",
+                "sous_categorie": "Maçonnerie / construction",
+                "description": (
+                    "Étude du plan, fondations, élévation, toiture et finitions. Équipe de 12 ouvriers, "
+                    "suivi de chantier avec photos chaque semaine et paiement par tranches."
+                ),
+                "mode_tarification": "devis",
+                "tarif_min": Decimal("8000000"),
+                "tarif_max": Decimal("35000000"),
+                "caracteristiques": {
+                    "experience": "Plus de 5 ans",
+                    "taille_equipe": "6 à 15 ouvriers",
+                    "materiaux": "Oui",
+                    "realisations": f"Villas à {v1} et environs, école de 3 classes à {F['environs1'][0]}",
+                    "garantie": "6 mois ou plus",
+                },
+            },
+            {
+                "intitule": "Plomberie : installation et dépannage",
+                "categorie": "BTP & Travaux",
+                "sous_categorie": "Plomberie",
+                "description": (
+                    f"Fuites, robinetterie, chauffe-eau, surpresseur et raccordement {F['eau']}. "
+                    "Intervention le jour même dans la ville."
+                ),
+                "mode_tarification": "forfait",
+                "tarif_min": Decimal("15000"),
+                "tarif_max": Decimal("250000"),
+                "caracteristiques": {
+                    "experience": "Plus de 5 ans",
+                    "taille_equipe": "2 à 5 ouvriers",
+                    "materiaux": "Selon le chantier",
+                    "garantie": "3 mois",
+                },
+            },
+            {
+                "intitule": "Installation solaire maison et commerce",
+                "categorie": "BTP & Travaux",
+                "sous_categorie": "Installation solaire",
+                "description": (
+                    f"Kits solaires avec onduleur et batteries lithium pour ne plus subir les coupures {F['electricite']}. "
+                    "Dimensionnement gratuit selon vos appareils."
+                ),
+                "mode_tarification": "devis",
+                "tarif_min": Decimal("450000"),
+                "tarif_max": Decimal("4500000"),
+                "caracteristiques": {
+                    "experience": "3 à 5 ans",
+                    "taille_equipe": "2 à 5 ouvriers",
+                    "materiaux": "Oui",
+                    "realisations": f"Boutiques et pharmacies à {v1}, pompage solaire à {F['environs1'][0]}",
+                    "garantie": "6 mois ou plus",
+                },
+            },
+            {
+                "intitule": "Carrelage et peinture intérieure",
+                "categorie": "BTP & Travaux",
+                "sous_categorie": "Carrelage / peinture",
+                "description": "Pose de carreaux et peinture. Prix au m², fournitures non comprises.",
+                "mode_tarification": "fixe",
+                "tarif_min": Decimal("3500"),
+                "tarif_max": Decimal("6000"),
+                "caracteristiques": {
+                    "experience": "Plus de 5 ans",
+                    "taille_equipe": "2 à 5 ouvriers",
+                    "materiaux": "Non, le client les achète",
+                    "garantie": "1 mois",
+                },
+            },
         ],
-    },
-    "fournisseur_bulk_08": {
-        "raison_sociale": "InfoMat Togo",
-        "domaine": "Informatique & Digital",
-        "annees_experience": 7,
-        "certifications": ["Revendeur HP", "Partenaire Canon"],
-        "note_moyenne": Decimal("4.25"),
-        "services_effectues": 89,
-        "tarif_horaire": Decimal("15000"),
-        "abonnement_type": "standard",
-        "zones": ["Lomé", "Sokodé"],
-        "emplacement": {"ville": "Lomé", "quartier": "Centre-ville", "adresse": "Avenue Kwame Nkrumah, en face grande mosquée", "latitude": 12.3685, "longitude": -1.5275},
-        "disponibilites": {"lun-ven": "08h-18h", "sam": "09h-14h"},
-        "prestations": [
-            {"intitule": "Vente et livraison matériel informatique pro", "sous_categorie": "Fourniture matériel informatique", "description": "PC, imprimantes, onduleurs ; installation sur site.", "mode_tarification": "fixe", "tarif_min": Decimal("150000"), "tarif_max": Decimal("5000000"), "caracteristiques": {"livraison": True}},
-            {"intitule": "Location imprimante multifonction", "sous_categorie": "Fourniture matériel informatique", "description": "Forfait mensuel toner et maintenance inclus.", "mode_tarification": "forfait", "tarif_min": Decimal("45000"), "tarif_max": Decimal("95000"), "caracteristiques": {}},
-        ],
-    },
-    "fournisseur_bulk_09": {
-        "raison_sociale": "DevLogic Africa",
-        "domaine": "Informatique & Digital",
-        "annees_experience": 5,
-        "certifications": ["Agile Scrum Master"],
-        "note_moyenne": Decimal("4.70"),
-        "services_effectues": 67,
-        "tarif_horaire": Decimal("22000"),
-        "abonnement_type": "premium",
-        "zones": ["Lomé", "Abidjan (remote)", "Dakar (remote)"],
-        "emplacement": {"ville": "Lomé", "quartier": "Tampouy", "adresse": "Cité An II, immeuble 3e étage", "latitude": 12.3975, "longitude": -1.5405},
-        "disponibilites": {"lun-ven": "09h-18h"},
-        "prestations": [
-            {"intitule": "Application mobile Android métier", "sous_categorie": "Développement logiciel", "description": "App native/hybride, API REST, publication Play Store.", "mode_tarification": "devis", "tarif_min": Decimal("2000000"), "tarif_max": Decimal("6000000"), "caracteristiques": {}},
-            {"intitule": "ERP léger PME (stock, ventes, RH)", "sous_categorie": "Développement logiciel", "description": "Déploiement cloud, formation 2 jours incluse.", "mode_tarification": "devis", "tarif_min": Decimal("3500000"), "tarif_max": Decimal("12000000"), "caracteristiques": {}},
-        ],
-    },
-    "fournisseur_bulk_10": {
-        "raison_sociale": "Support IT Pro 226",
-        "domaine": "Informatique & Digital",
-        "annees_experience": 4,
-        "certifications": ["Microsoft 365 certified"],
-        "note_moyenne": Decimal("4.10"),
-        "services_effectues": 54,
-        "tarif_horaire": Decimal("12500"),
-        "abonnement_type": "standard",
-        "zones": ["Lomé", "Sokodé"],
-        "emplacement": {"ville": "Sokodé", "quartier": "Belleville", "adresse": "Rue du Marché, Belleville", "latitude": 11.1860, "longitude": -4.2870},
-        "disponibilites": {"lun-ven": "08h-18h"},
-        "prestations": [
-            {"intitule": "Hotline et dépannage sur site PME", "sous_categorie": "Support informatique", "description": "Forfait mensuel ou ticket à l'acte ; déplacement inclus Lomé/Sokodé.", "mode_tarification": "forfait", "tarif_min": Decimal("75000"), "tarif_max": Decimal("200000"), "caracteristiques": {}},
-            {"intitule": "Installation réseau Wi-Fi entreprise", "sous_categorie": "Support informatique", "description": "Bornes, VLAN invités, sécurité WPA3 entreprise.", "mode_tarification": "forfait", "tarif_min": Decimal("180000"), "tarif_max": Decimal("750000"), "caracteristiques": {}},
-            {"intitule": "Migration messagerie et Microsoft 365", "sous_categorie": "Support informatique", "description": "Migration emails, Teams, sauvegarde cloud.", "mode_tarification": "forfait", "tarif_min": Decimal("250000"), "tarif_max": Decimal("600000"), "caracteristiques": {}},
-        ],
-    },
-}
+    })
 
-TRANSACTION_NOTES = {
-    "en_cours": "Collaboration en cours : travaux démarrés après accord client.",
-    "pourvue": "Prestation terminée et validée par le client.",
-    "acceptee": "Devis accepté, démarrage planifié sous 48h.",
-    "terminee": "Mission clôturée, paiement Mobile Money reçu.",
-}
+    f2 = _person(F, "f2", "fournisseur2_demo", "fournisseur2@demo.local")
+    f2.update({
+        "raison_sociale": E["f2"],
+        "annees_experience": 5,
+        "certifications": ["Partenaire revendeur Hikvision", "Formation Cisco CCNA"],
+        "zones": [v1, v2],
+        "tarif_horaire": Decimal("7500"),
+        "disponibilites": {"lundi-vendredi": "8 h - 18 h", "samedi": "9 h - 13 h"},
+        "abonnement_type": "premium",
+        "prestations": [
+            {
+                "intitule": "Site internet pour commerce et PME",
+                "categorie": "Informatique & Digital",
+                "sous_categorie": "Site internet",
+                "description": (
+                    f"Site vitrine ou boutique en ligne avec paiement {mm}, nom de domaine et hébergement "
+                    "la première année. Livraison en 3 à 6 semaines."
+                ),
+                "mode_tarification": "forfait",
+                "tarif_min": Decimal("350000"),
+                "tarif_max": Decimal("1500000"),
+                "caracteristiques": {
+                    "experience": "3 à 5 ans",
+                    "realisations": f"Site d'une pharmacie à {c1}, boutique en ligne de pagnes, site d'une ONG",
+                    "mode_intervention": "Sur place ou à distance",
+                    "suivi": "Contrat de maintenance possible",
+                },
+            },
+            {
+                "intitule": "Installation réseau et Wi-Fi de bureau",
+                "categorie": "Informatique & Digital",
+                "sous_categorie": "Installation réseau / Wi-Fi",
+                "description": "Câblage, Wi-Fi sécurisé, partage d'imprimante et sauvegarde des données.",
+                "mode_tarification": "forfait",
+                "tarif_min": Decimal("150000"),
+                "tarif_max": Decimal("800000"),
+                "caracteristiques": {
+                    "experience": "3 à 5 ans",
+                    "mode_intervention": "Sur place",
+                    "suivi": "Suivi pendant 1 mois",
+                },
+            },
+            {
+                "intitule": "Logiciel de caisse et de gestion de stock",
+                "categorie": "Informatique & Digital",
+                "sous_categorie": "Logiciel de gestion (caisse, stock)",
+                "description": (
+                    "Caisse avec ticket, alertes de rupture et de péremption, inventaire et rapport des ventes "
+                    "du jour. Formation du personnel incluse."
+                ),
+                "mode_tarification": "devis",
+                "tarif_min": Decimal("250000"),
+                "tarif_max": Decimal("1200000"),
+                "caracteristiques": {
+                    "experience": "3 à 5 ans",
+                    "mode_intervention": "Sur place ou à distance",
+                    "suivi": "Formation à l'utilisation",
+                },
+            },
+            {
+                "intitule": "Caméras de surveillance consultables sur téléphone",
+                "categorie": "Sécurité & Gardiennage",
+                "sous_categorie": "Vidéosurveillance",
+                "description": "Caméras jour et nuit, enregistreur 30 jours et application mobile.",
+                "mode_tarification": "devis",
+                "tarif_min": Decimal("300000"),
+                "tarif_max": Decimal("2000000"),
+                "caracteristiques": {
+                    "experience": "3 à 5 ans",
+                    "deplacement": "Je me déplace chez le client",
+                },
+            },
+        ],
+    })
+
+    f3 = _person(F, "f3", "fournisseur3_demo", "fournisseur3@demo.local")
+    f3.update({
+        "raison_sociale": E["f3"],
+        "annees_experience": 9,
+        "certifications": ["Licence de transport public de marchandises", "Assurance marchandises transportées"],
+        "zones": [v2, v1, *F["environs2"]],
+        "tarif_horaire": Decimal("6000"),
+        "disponibilites": {"tous les jours": "6 h - 20 h"},
+        "abonnement_type": "premium",
+        "prestations": [
+            {
+                "intitule": "Livraison en ville à moto et en tricycle",
+                "categorie": "Transport & Logistique",
+                "sous_categorie": "Livraison en ville",
+                "description": f"Colis, courses du marché et livraisons de boutique partout dans {c2}.",
+                "mode_tarification": "fixe",
+                "tarif_min": Decimal("1000"),
+                "tarif_max": Decimal("5000"),
+                "caracteristiques": {
+                    "vehicules": "4 motos, 2 tricycles",
+                    "capacite_max": "500 kg",
+                    "trajets": "En ville seulement",
+                    "manutention": "Inclus (j'ai des manœuvres)",
+                },
+            },
+            {
+                "intitule": f"Transport de marchandises {c2} - {c1}",
+                "categorie": "Transport & Logistique",
+                "sous_categorie": "Transport entre villes",
+                "description": (
+                    f"Départs plusieurs fois par semaine entre {v2} et {v1}, bâche et sangles fournies, "
+                    "suivi du camion par téléphone."
+                ),
+                "mode_tarification": "devis",
+                "tarif_min": Decimal("150000"),
+                "tarif_max": Decimal("650000"),
+                "caracteristiques": {
+                    "vehicules": "2 camions 10 tonnes, 1 bâchée",
+                    "capacite_max": "10 tonnes",
+                    "trajets": "Aussi vers les pays voisins",
+                    "manutention": "Possible en supplément",
+                },
+            },
+            {
+                "intitule": "Déménagement maison et bureau",
+                "categorie": "Transport & Logistique",
+                "sous_categorie": "Déménagement",
+                "description": "Emballage, démontage des meubles, transport et remontage.",
+                "mode_tarification": "forfait",
+                "tarif_min": Decimal("60000"),
+                "tarif_max": Decimal("350000"),
+                "caracteristiques": {
+                    "vehicules": "1 camion 10 tonnes, 1 bâchée",
+                    "trajets": "En ville et entre villes du pays",
+                    "manutention": "Inclus (j'ai des manœuvres)",
+                },
+            },
+            {
+                "intitule": "Location camion avec chauffeur",
+                "categorie": "Transport & Logistique",
+                "sous_categorie": "Location camion avec chauffeur",
+                "description": "Camion 10 tonnes avec chauffeur, à la journée. Carburant en sus.",
+                "mode_tarification": "fixe",
+                "tarif_min": Decimal("75000"),
+                "tarif_max": Decimal("120000"),
+                "caracteristiques": {
+                    "vehicules": "2 camions 10 tonnes",
+                    "capacite_max": "10 tonnes",
+                    "trajets": "Aussi vers les pays voisins",
+                },
+            },
+        ],
+    })
+
+    f4 = _person(F, "f4", "fournisseur4_demo", "fournisseur4@demo.local")
+    f4.update({
+        "raison_sociale": E["f4"],
+        "annees_experience": 7,
+        "certifications": ["Attestation de manipulation des fluides frigorigènes"],
+        "zones": [v2, *F["environs2"]],
+        "tarif_horaire": Decimal("5000"),
+        "disponibilites": {"lundi-samedi": "7 h 30 - 18 h 30"},
+        "abonnement_type": "standard",
+        "prestations": [
+            {
+                "intitule": "Entretien et réparation de climatiseurs",
+                "categorie": "Maintenance & Réparation",
+                "sous_categorie": "Climatisation / froid",
+                "description": "Nettoyage des splits, recharge de gaz, remplacement de condensateur et contrat d'entretien.",
+                "mode_tarification": "forfait",
+                "tarif_min": Decimal("10000"),
+                "tarif_max": Decimal("60000"),
+                "caracteristiques": {
+                    "experience": "Plus de 5 ans",
+                    "marques": "LG, Samsung, Midea, Nasco",
+                    "deplacement": "Les deux",
+                    "pieces": "Selon la panne",
+                    "delai": "Sous 24 à 48 h",
+                    "garantie": "3 mois",
+                },
+            },
+            {
+                "intitule": "Réparation frigo et congélateur",
+                "categorie": "Maintenance & Réparation",
+                "sous_categorie": "Électroménager (frigo, congélateur, TV)",
+                "description": "Diagnostic sur place, compresseur, thermostat et fuite de gaz.",
+                "mode_tarification": "forfait",
+                "tarif_min": Decimal("10000"),
+                "tarif_max": Decimal("75000"),
+                "caracteristiques": {
+                    "experience": "Plus de 5 ans",
+                    "marques": "Haier, Samsung, LG, Nasco",
+                    "deplacement": "Les deux",
+                    "pieces": "Je les fournis",
+                    "delai": "Le jour même",
+                    "garantie": "3 mois",
+                },
+            },
+            {
+                "intitule": "Maintenance de groupe électrogène",
+                "categorie": "Maintenance & Réparation",
+                "sous_categorie": "Groupe électrogène",
+                "description": "Vidange, filtres, batterie de démarrage et dépannage de 5 à 100 kVA.",
+                "mode_tarification": "forfait",
+                "tarif_min": Decimal("25000"),
+                "tarif_max": Decimal("200000"),
+                "caracteristiques": {
+                    "experience": "3 à 5 ans",
+                    "marques": "Perkins, SDMO, Kipor",
+                    "deplacement": "Je me déplace chez le client",
+                    "pieces": "Selon la panne",
+                    "delai": "Le jour même",
+                    "garantie": "1 mois",
+                },
+            },
+            {
+                "intitule": "Nettoyage de bureaux et magasins",
+                "categorie": "Nettoyage & Hygiène",
+                "sous_categorie": "Nettoyage de bureaux / magasins",
+                "description": "Équipe de 4 agents, produits fournis. Prix mensuel selon la surface.",
+                "mode_tarification": "fixe",
+                "tarif_min": Decimal("50000"),
+                "tarif_max": Decimal("300000"),
+                "caracteristiques": {
+                    "experience": "1 à 3 ans",
+                    "deplacement": "Je me déplace chez le client",
+                },
+            },
+        ],
+    })
+    return [f1, f2, f3, f4]
+
+
+def _clients(F):
+    v1, v2, c1, c2 = F["ville1"], F["ville2"], F["court1"], F["court2"]
+    E = F["entreprises"]
+    mm1, mm2 = F["mobile_money"]
+
+    c1_ = _person(F, "c1", "client_demo", "client@demo.local")
+    q = c1_["emplacement"]["quartier"]
+    c1_.update({
+        "raison_sociale": E["c1"],
+        "secteur_activite": "Santé, pharmacie d'officine",
+        "taille_entreprise": "TPE (9 employés)",
+        "frequence_besoins": "mensuelle",
+        "mode_paiement_preferes": [mm1, "Virement"],
+        "plage_budget": {"min": 50000, "max": 2000000},
+        "abonnement_type": "premium",
+        "besoins": [
+            {
+                "intitule": "Logiciel de caisse et de stock pour la pharmacie",
+                "sous_categorie": "Logiciel de gestion (caisse, stock)",
+                "description": (
+                    "Nous gérons encore le stock sur cahier. Il nous faut une caisse avec ticket, le suivi "
+                    "des dates de péremption et un inventaire mensuel. 2 postes au comptoir."
+                ),
+                "lieu": f"{v1} - {q}, {E['c1']}",
+                "budget": None,
+                "mode_budget": "sur_devis",
+                "urgence": "normale",
+                "flexible": True,
+                "statut": "ouverte",
+                "il_y_a_jours": 6,
+                "exigences": {
+                    "structure": "Clinique / pharmacie",
+                    "objectif": "Caisse, stock et alertes de péremption",
+                    "materiel_existant": "2 ordinateurs, 1 imprimante ticket",
+                    "paiement_mobile": "Oui",
+                    "accompagnement": "Formation à l'utilisation",
+                },
+                "transaction": {
+                    "fournisseur": "f2",
+                    "prestation": "Logiciel de caisse et de gestion de stock",
+                    "etape": "devis_en_attente",
+                    "devis": Decimal("650000"),
+                    "devis_description": (
+                        "Logiciel de caisse 2 postes, import de votre liste de produits, alertes de péremption, "
+                        "formation de 2 demi-journées et 3 mois d'assistance."
+                    ),
+                    "messages": [
+                        ("fournisseur", f"Bonjour Dr {F['personnes']['c1'][1]}, combien de références avez-vous en stock environ ?"),
+                        ("client", "Environ 1 800 produits. Nous voulons aussi suivre les ventes à crédit des assurés."),
+                        ("fournisseur", "C'est noté, le module crédit est inclus. Je vous ai envoyé le devis."),
+                    ],
+                },
+            },
+            {
+                "intitule": "Caméras de surveillance dans l'officine",
+                "sous_categorie": "Vidéosurveillance",
+                "description": "4 caméras (comptoir, réserve, entrée, parking) visibles sur mon téléphone.",
+                "lieu": f"{v1} - {q}, {E['c1']}",
+                "budget": Decimal("650000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "haute",
+                "flexible": False,
+                "statut": "en_cours",
+                "il_y_a_jours": 12,
+                "exigences": {
+                    "site": "Pharmacie (comptoir, réserve et parking)",
+                    "horaires": "24 h/24",
+                    "effectif": "4 caméras",
+                    "duree": "Contrat à l'année",
+                },
+                "transaction": {
+                    "fournisseur": "f2",
+                    "prestation": "Caméras de surveillance consultables sur téléphone",
+                    "etape": "en_cours",
+                    "prix": Decimal("620000"),
+                    "messages": [
+                        ("client", "Pouvez-vous passer jeudi après la fermeture, vers 21 h ?"),
+                        ("fournisseur", "Oui, nous serons là à 21 h avec 2 techniciens."),
+                        ("fournisseur", "Les câbles sont posés, nous terminons le réglage de l'application demain."),
+                    ],
+                },
+            },
+            {
+                "intitule": "Kit solaire pour le réfrigérateur à vaccins",
+                "sous_categorie": "Installation solaire",
+                "description": (
+                    f"Les coupures {F['electricite']} cassent la chaîne du froid. Il faut alimenter le réfrigérateur "
+                    "à vaccins et l'éclairage de la pharmacie pendant 8 heures."
+                ),
+                "lieu": f"{v1} - {q}, {E['c1']}",
+                "budget": Decimal("1200000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "haute",
+                "flexible": False,
+                "statut": "pourvue",
+                "il_y_a_jours": 45,
+                "exigences": {
+                    "stade_chantier": "Bâtiment déjà habité",
+                    "materiaux_fournis_par": "Le prestataire",
+                    "dimension": "Réfrigérateur 200 L + 10 ampoules LED",
+                    "acces_eau_electricite": "Oui, les deux",
+                },
+                "transaction": {
+                    "fournisseur": "f1",
+                    "prestation": "Installation solaire maison et commerce",
+                    "etape": "terminee",
+                    "prix": Decimal("1150000"),
+                    "avis": (5, "Installation propre et rapide. Depuis, plus aucune rupture de la chaîne du froid."),
+                    "messages": [
+                        ("fournisseur", "4 panneaux de 450 W et 2 batteries lithium suffiront pour 8 heures."),
+                        ("client", "D'accord, vous pouvez commencer samedi."),
+                        ("fournisseur", "Installation terminée. Je repasse dans un mois pour le contrôle."),
+                    ],
+                },
+            },
+        ],
+    })
+
+    c2_ = _person(F, "c2", "client2_demo", "client2@demo.local")
+    q = c2_["emplacement"]["quartier"]
+    c2_.update({
+        "raison_sociale": "",
+        "secteur_activite": "Particulier",
+        "taille_entreprise": "",
+        "frequence_besoins": "ponctuelle",
+        "mode_paiement_preferes": [mm2, mm1],
+        "plage_budget": {"min": 20000, "max": 20000000},
+        "abonnement_type": "standard",
+        "besoins": [
+            {
+                "intitule": f"Construction d'une villa 3 chambres à {q}",
+                "sous_categorie": "Maçonnerie / construction",
+                "description": (
+                    f"Terrain de 400 m² à {q}, plan déjà validé : villa 3 chambres, salon, 2 douches, "
+                    "cuisine et mur de clôture. Je souhaite payer par tranches."
+                ),
+                "lieu": f"{v1} - {q}",
+                "budget": None,
+                "mode_budget": "sur_devis",
+                "urgence": "normale",
+                "flexible": True,
+                "statut": "ouverte",
+                "il_y_a_jours": 4,
+                "exigences": {
+                    "stade_chantier": "Terrain nu",
+                    "materiaux_fournis_par": "Le prestataire",
+                    "dimension": "Villa 3 chambres + mur de clôture de 80 m",
+                    "acces_eau_electricite": "Électricité seulement",
+                    "papiers_terrain": "En règle",
+                },
+                "transaction": {
+                    "fournisseur": "f1",
+                    "prestation": "Construction de villa clé en main",
+                    "etape": "devis_en_attente",
+                    "devis": Decimal("18500000"),
+                    "devis_description": (
+                        "Gros œuvre, toiture en bac alu, électricité, plomberie et carrelage. "
+                        "Paiement en 4 tranches, durée 7 mois."
+                    ),
+                    "messages": [
+                        ("fournisseur", "Bonjour, pouvez-vous m'envoyer une photo du plan ?"),
+                        ("client", "Je vous l'envoie ce soir. Le forage est-il compris ?"),
+                        ("fournisseur", "Non, le forage fait l'objet d'un devis séparé. Le devis de la villa est en ligne."),
+                    ],
+                },
+            },
+            {
+                "intitule": "Fuite d'eau sous l'évier de la cuisine",
+                "sous_categorie": "Plomberie",
+                "description": "Le tuyau sous l'évier fuit depuis hier, il y a de l'eau partout dans la cuisine.",
+                "lieu": f"{v1} - {q}",
+                "budget": Decimal("25000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "urgente",
+                "flexible": False,
+                "statut": "pourvue",
+                "il_y_a_jours": 20,
+                "exigences": {
+                    "stade_chantier": "Bâtiment déjà habité",
+                    "materiaux_fournis_par": "Le prestataire",
+                },
+                "transaction": {
+                    "fournisseur": "f1",
+                    "prestation": "Plomberie : installation et dépannage",
+                    "etape": "terminee",
+                    "prix": Decimal("22000"),
+                    "avis": (4, "Plombier arrivé en 2 heures, travail correct. Un peu cher pour la pièce."),
+                    "messages": [
+                        ("client", "Pouvez-vous venir aujourd'hui ? C'est urgent."),
+                        ("fournisseur", "Mon plombier arrive vers 15 h."),
+                    ],
+                },
+            },
+            {
+                "intitule": "Mariage de ma fille : bâches, 300 chaises et sonorisation",
+                "sous_categorie": "Location bâches, chaises, tentes",
+                "description": "Cérémonie dans la cour familiale, il faut 3 bâches, 300 chaises, 30 tables et une sono.",
+                "lieu": f"{v1} - {q}",
+                "budget": Decimal("450000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "normale",
+                "flexible": True,
+                "statut": "ouverte",
+                "il_y_a_jours": 2,
+                "exigences": {
+                    "type_evenement": "Mariage",
+                    "nombre_invites": "300",
+                    "lieu_evenement": "Cour familiale",
+                    "prestations": "3 bâches, 300 chaises, 30 tables, sono avec DJ",
+                },
+            },
+            {
+                "intitule": "Aide ménagère 3 jours par semaine",
+                "sous_categorie": "Ménage / repassage",
+                "description": "Ménage, lessive et repassage pour une famille de 5 personnes.",
+                "lieu": f"{v1} - {q}",
+                "budget": Decimal("45000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "basse",
+                "flexible": True,
+                "statut": "ouverte",
+                "il_y_a_jours": 1,
+                "exigences": {
+                    "frequence": "Quelques jours par semaine",
+                    "horaires": "Lundi, mercredi et vendredi de 8 h à 15 h",
+                    "foyer": "2 adultes et 3 enfants",
+                },
+            },
+        ],
+    })
+
+    c3_ = _person(F, "c3", "client3_demo", "client3@demo.local")
+    q = c3_["emplacement"]["quartier"]
+    c3_.update({
+        "raison_sociale": E["c3"],
+        "secteur_activite": F["agro_secteur"],
+        "taille_entreprise": "PME (25 employés)",
+        "frequence_besoins": "mensuelle",
+        "mode_paiement_preferes": ["Virement", mm1],
+        "plage_budget": {"min": 75000, "max": 3000000},
+        "abonnement_type": "premium",
+        "besoins": [
+            {
+                "intitule": f"Transport de 20 tonnes de {F['agro_produit']} vers {v1}",
+                "sous_categorie": "Transport entre villes",
+                "description": (
+                    f"Livraison chez notre grossiste à {v1}. Chargement à notre magasin de {q}, "
+                    "départ en début de semaine."
+                ),
+                "lieu": f"{v2} - {q} vers {v1}",
+                "budget": Decimal("420000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "haute",
+                "flexible": False,
+                "statut": "en_cours",
+                "il_y_a_jours": 5,
+                "exigences": {
+                    "type_marchandise": F["agro_produit"],
+                    "volume_estime": "20 tonnes",
+                    "trajet": f"{v2} ({q}) → {v1}",
+                    "vehicule_adapte": "Gros porteur",
+                    "manutention": "Oui, chargement et déchargement",
+                },
+                "transaction": {
+                    "fournisseur": "f3",
+                    "prestation": f"Transport de marchandises {c2} - {c1}",
+                    "etape": "en_cours",
+                    "prix": Decimal("400000"),
+                    "messages": [
+                        ("fournisseur", "Le camion sera chez vous lundi à 6 h pour le chargement."),
+                        ("client", "Parfait. Prévoyez la bâche, il risque de pleuvoir."),
+                        ("fournisseur", f"Chargement terminé, départ pour {v1}. Arrivée prévue ce soir."),
+                    ],
+                },
+            },
+            {
+                "intitule": "Réparation du groupe électrogène de l'atelier",
+                "sous_categorie": "Groupe électrogène",
+                "description": "Le groupe de 30 kVA ne démarre plus. La production est arrêtée pendant les coupures.",
+                "lieu": f"{v2} - {q}, {E['c3']}",
+                "budget": Decimal("150000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "urgente",
+                "flexible": False,
+                "statut": "pourvue",
+                "il_y_a_jours": 30,
+                "exigences": {
+                    "equipement_concerne": "Groupe électrogène 30 kVA",
+                    "panne_constatee": "Ne démarre plus, la batterie est neuve",
+                    "marque_modele": "Perkins",
+                    "lieu_reparation": "Chez moi / sur place",
+                    "frequence_intervention": "Une seule fois",
+                },
+                "transaction": {
+                    "fournisseur": "f4",
+                    "prestation": "Maintenance de groupe électrogène",
+                    "etape": "terminee",
+                    "prix": Decimal("135000"),
+                    "avis": (5, "Panne trouvée en une heure (pompe à gasoil). Le groupe tourne bien depuis."),
+                    "messages": [
+                        ("fournisseur", "J'arrive dans 1 heure avec mon mécanicien."),
+                        ("fournisseur", "La pompe d'injection était bouchée, elle est remplacée."),
+                    ],
+                },
+            },
+            {
+                "intitule": "Site internet pour vendre à l'export",
+                "sous_categorie": "Site internet",
+                "description": (
+                    f"Nous voulons présenter {F['agro_export']} aux acheteurs étrangers : catalogue, certificats "
+                    "et formulaire de commande, en français et en anglais."
+                ),
+                "lieu": f"{v2} - {q}",
+                "budget": None,
+                "mode_budget": "sur_devis",
+                "urgence": "basse",
+                "flexible": True,
+                "statut": "ouverte",
+                "il_y_a_jours": 8,
+                "exigences": {
+                    "structure": "Entreprise / PME",
+                    "objectif": "Site bilingue avec catalogue et demande de devis",
+                    "paiement_mobile": "Non",
+                    "accompagnement": "Contrat de maintenance",
+                },
+                "transaction": {
+                    "fournisseur": "f2",
+                    "prestation": "Site internet pour commerce et PME",
+                    "etape": "devis_en_attente",
+                    "devis": Decimal("900000"),
+                    "devis_description": "Site bilingue de 8 pages, catalogue, formulaire de commande, hébergement 1 an.",
+                    "messages": [
+                        ("fournisseur", "Avez-vous déjà des photos de vos produits et de l'usine ?"),
+                        ("client", "Oui, nous en avons une cinquantaine."),
+                    ],
+                },
+            },
+            {
+                "intitule": "Tenue de la comptabilité et déclarations mensuelles",
+                "sous_categorie": "Tenue de comptabilité",
+                "description": "Saisie mensuelle, déclaration TVA et préparation du bilan annuel.",
+                "lieu": f"{v2} - {q}",
+                "budget": Decimal("75000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "normale",
+                "flexible": True,
+                "statut": "ouverte",
+                "il_y_a_jours": 3,
+                "exigences": {
+                    "forme_juridique": "SARL / SA",
+                    "effectif": "25",
+                    "besoin_precis": "Tenue mensuelle des comptes, TVA et bilan",
+                },
+            },
+        ],
+    })
+
+    c4_ = _person(F, "c4", "client4_demo", "client4@demo.local")
+    q = c4_["emplacement"]["quartier"]
+    c4_.update({
+        "raison_sociale": E["c4"],
+        "secteur_activite": "Hôtellerie, restauration",
+        "taille_entreprise": "TPE (14 employés)",
+        "frequence_besoins": "trimestrielle",
+        "mode_paiement_preferes": [mm1, mm2, "Espèces"],
+        "plage_budget": {"min": 30000, "max": 1000000},
+        "abonnement_type": "standard",
+        "besoins": [
+            {
+                "intitule": "Entretien des 18 climatiseurs de l'hôtel",
+                "sous_categorie": "Climatisation / froid",
+                "description": "Nettoyage et recharge avant la saison chaude, 18 splits de 1,5 CV dans les chambres.",
+                "lieu": f"{v2} - {q}, {E['c4']}",
+                "budget": Decimal("270000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "haute",
+                "flexible": False,
+                "statut": "en_cours",
+                "il_y_a_jours": 9,
+                "exigences": {
+                    "equipement_concerne": "18 climatiseurs split 1,5 CV",
+                    "panne_constatee": "Refroidissent mal, entretien annuel",
+                    "marque_modele": "LG et Midea",
+                    "lieu_reparation": "Chez moi / sur place",
+                    "frequence_intervention": "Entretien 2 fois par an",
+                },
+                "transaction": {
+                    "fournisseur": "f4",
+                    "prestation": "Entretien et réparation de climatiseurs",
+                    "etape": "en_cours",
+                    "prix": Decimal("252000"),
+                    "messages": [
+                        ("client", "Merci de travailler chambre par chambre pour ne pas gêner les clients."),
+                        ("fournisseur", "Bien sûr. 10 chambres faites aujourd'hui, nous finissons demain."),
+                    ],
+                },
+            },
+            {
+                "intitule": "Livraison des achats du marché chaque matin",
+                "sous_categorie": "Livraison en ville",
+                "description": "Légumes, viande et boissons du grand marché à l'hôtel avant 9 h, 6 jours sur 7.",
+                "lieu": f"{v2} - grand marché vers {q}",
+                "budget": Decimal("60000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "normale",
+                "flexible": True,
+                "statut": "pourvue",
+                "il_y_a_jours": 40,
+                "exigences": {
+                    "type_marchandise": "Vivres frais et casiers de boissons",
+                    "volume_estime": "Environ 150 kg par jour",
+                    "trajet": f"Grand marché de {v2} → hôtel ({q})",
+                    "vehicule_adapte": "Tricycle",
+                    "manutention": "Oui, chargement et déchargement",
+                },
+                "transaction": {
+                    "fournisseur": "f3",
+                    "prestation": "Livraison en ville à moto et en tricycle",
+                    "etape": "terminee",
+                    "prix": Decimal("60000"),
+                    "avis": (4, "Livreur ponctuel et poli. Deux retards en un mois, sinon rien à redire."),
+                    "messages": [
+                        ("fournisseur", "Le tricycle passera au marché à 7 h chaque matin."),
+                        ("client", "Très bien, ma cuisinière vous attendra à l'entrée."),
+                    ],
+                },
+            },
+            {
+                "intitule": "Nettoyage des chambres après rénovation",
+                "sous_categorie": "Nettoyage après chantier",
+                "description": "6 chambres repeintes à remettre en état : poussière, traces de peinture, vitres.",
+                "lieu": f"{v2} - {q}, {E['c4']}",
+                "budget": Decimal("120000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "normale",
+                "flexible": True,
+                "statut": "ouverte",
+                "il_y_a_jours": 2,
+                "exigences": {
+                    "type_local": "Hôtel / restaurant",
+                    "surface": "6 chambres de 20 m²",
+                    "frequence": "Une seule fois",
+                    "produits": "Fournis par le prestataire",
+                },
+            },
+            {
+                "intitule": "Gardien de nuit pour l'hôtel",
+                "sous_categorie": "Gardiennage",
+                "description": "Un agent de 19 h à 7 h, 7 jours sur 7, pour le portail et le parking.",
+                "lieu": f"{v2} - {q}, {E['c4']}",
+                "budget": Decimal("90000"),
+                "mode_budget": "budget_fixe",
+                "urgence": "normale",
+                "flexible": False,
+                "statut": "ouverte",
+                "il_y_a_jours": 7,
+                "exigences": {
+                    "site": "Hôtel de 18 chambres avec parking",
+                    "horaires": "La nuit",
+                    "effectif": "1 gardien",
+                    "duree": "Contrat à l'année",
+                },
+            },
+        ],
+    })
+    return [c1_, c2_, c3_, c4_]
+
+
+def get_seed_dataset(code=None):
+    """Jeu de données complet pour le pays donné (par défaut le pays actif)."""
+    country = get_country()
+    code = (code or country.get("code") or "").lower()
+    F = FLAVORS.get(code)
+    if F is None:
+        raise KeyError(code)
+    return {
+        "code": code,
+        "pays": country.get("name", code),
+        "villes": [F["ville1"], F["ville2"]],
+        "mobile_money": F["mobile_money"],
+        "password": DEMO_PASSWORD,
+        "staff": _staff(F),
+        "fournisseurs": _fournisseurs(F),
+        "clients": _clients(F),
+    }

@@ -4,47 +4,57 @@
 
 ## Mot de passe
 
-- Tous les comptes seed utilisent le même mot de passe : `demo1234`.
+- Tous les comptes créés par `python manage.py seed_db` utilisent le même mot de passe : `demo1234`.
 
-## Administrateurs
+## Principe
 
-| Username | Email             | Nom affiché        |
-|----------|-------------------|--------------------|
-| admin    | admin@demo.local  | Mamadou Kaboré     |
-| admin2   | admin2@demo.local | Salimata Ouédraogo |
+Le seed se cale sur le pays actif (`pays/active.json` ou `COUNTRY_CODE`) et sur ses deux villes
+principales. Les e-mails de connexion sont les mêmes pour tous les pays ; les personnes, entreprises,
+quartiers, téléphones et moyens de paiement changent.
 
-## Clients (10)
+| Pays | Ville 1 | Ville 2 | Mobile Money |
+|------|---------|---------|--------------|
+| Burkina Faso (`bf`) | Ouagadougou | Bobo-Dioulasso | Orange Money, Moov Money |
+| Togo (`tg`) | Lomé | Sokodé | TMoney, Flooz |
 
-| Username       | Email                      | Nom affiché      |
-|----------------|----------------------------|------------------|
-| client_demo    | client@demo.local          | Ibrahim Zongo    |
-| client2_demo   | client2@demo.local         | Aïssata Traoré   |
-| client_bulk_03 | client_bulk_03@demo.local  | Moussa Compaoré  |
-| client_bulk_04 | client_bulk_04@demo.local  | Aminata Savadogo |
-| client_bulk_05 | client_bulk_05@demo.local  | Issa Sanou       |
-| client_bulk_06 | client_bulk_06@demo.local  | Mariam Koné      |
-| client_bulk_07 | client_bulk_07@demo.local  | Adama Nikiema    |
-| client_bulk_08 | client_bulk_08@demo.local  | Fatoumata Diallo |
-| client_bulk_09 | client_bulk_09@demo.local  | Oumar Barro      |
-| client_bulk_10 | client_bulk_10@demo.local  | Binta Ouattara   |
+## Administration
 
-## Fournisseurs (10)
+| Email | Rôle | Burkina Faso | Togo |
+|-------|------|--------------|------|
+| superadmin@demo.local | Super administrateur | Awa Ténin | Afi Mensah |
+| admin@demo.local | Administrateur | Mamadou Kaboré | Kossi Agbéko |
+| admin2@demo.local | Administrateur | Salimata Ouédraogo | Ayaba Lawson |
 
-| Username            | Email                           | Nom affiché        |
-|---------------------|---------------------------------|--------------------|
-| fournisseur_demo    | fournisseur@demo.local          | Amadou Sawadogo    |
-| presta_sarl         | contact@presta-sarl.demo        | Fatou Bance        |
-| fournisseur_bulk_03 | fournisseur_bulk_03@demo.local  | Boubacar Zoungrana |
-| fournisseur_bulk_04 | fournisseur_bulk_04@demo.local  | Clarisse Pare      |
-| fournisseur_bulk_05 | fournisseur_bulk_05@demo.local  | Hamidou Bado       |
-| fournisseur_bulk_06 | fournisseur_bulk_06@demo.local  | Kadidia Somé       |
-| fournisseur_bulk_07 | fournisseur_bulk_07@demo.local  | Seydou Ilboudo     |
-| fournisseur_bulk_08 | fournisseur_bulk_08@demo.local  | Zenabou Kafando    |
-| fournisseur_bulk_09 | fournisseur_bulk_09@demo.local  | Yacouba Nana       |
-| fournisseur_bulk_10 | fournisseur_bulk_10@demo.local  | Hortense Dabiré    |
+## Prestataires (2 par ville)
 
-## Remarque
+| Email | Ville | Activité | Burkina Faso | Togo |
+|-------|-------|----------|--------------|------|
+| fournisseur@demo.local | Ville 1 | BTP, plomberie, solaire (Premium) | Amadou Sawadogo, Faso Bâtir Construction SARL | Komla Adjovi, Togo Bâtir SARL |
+| fournisseur2@demo.local | Ville 1 | Sites, réseaux, logiciels, caméras (Premium) | Clarisse Paré, Kanazoé Digital | Akouvi Amegah, Lomé Digital Lab |
+| fournisseur3@demo.local | Ville 2 | Livraison, transport, déménagement (Premium) | Seydou Sanou, Sya Transport & Logistique | Issifou Tchakondo, Tchaoudjo Transport |
+| fournisseur4@demo.local | Ville 2 | Climatisation, froid, groupes, nettoyage | Kadidia Traoré, Houet Froid Services | Rachida Ouro-Agoro, Sokodé Froid Services |
 
-- **Logins inchangés** : username, email et mot de passe `demo1234` restent fixes.
-- **Personnes modifiables** : éditez `first_name` / `last_name` dans `backend/accounts/data/seed_users.json`, puis `python manage.py seed_db --reset`.
-- Source unique des comptes : `seed_users.json` (plus de génération automatique `client_bf_XX`).
+## Clients (2 par ville)
+
+| Email | Ville | Profil | Burkina Faso | Togo |
+|-------|-------|--------|--------------|------|
+| client@demo.local | Ville 1 | Pharmacie (Premium) | Ibrahim Zongo, Pharmacie Wend-Kuni | Koffi Agbodjan, Pharmacie de la Paix |
+| client2@demo.local | Ville 1 | Particulier | Aminata Savadogo | Edem Kpodar |
+| client3@demo.local | Ville 2 | Agroalimentaire (Premium) | Issa Millogo, Karité Délices SARL | Moubarak Tchédré, Coopérative Soja Tchaoudjo |
+| client4@demo.local | Ville 2 | Hôtel | Mariam Koné, Auberge Les Manguiers | Nafissatou Bawa, Hôtel Le Relais de Sokodé |
+
+## Contenu généré
+
+- 9 catégories de services avec leurs types et leurs questions (BTP, transport, informatique,
+  maintenance, nettoyage, sécurité, événementiel, comptabilité, services à domicile).
+- 16 prestations et 15 besoins à tous les stades : ouverts sans réponse, devis en attente du client,
+  interventions en cours, travaux terminés avec avis.
+- Les échanges de messages entre clients et prestataires, et les notes des prestataires
+  calculées à partir des avis.
+- Formules Premium : 15 000 FCFA (client) et 30 000 FCFA (prestataire) pour 12 mois. Elles sont mises en
+  vente au Burkina Faso (paiement Orange Money), avec un paiement réussi par compte Premium.
+
+## Modifier les données
+
+- Tout est dans `backend/accounts/data/seed_business_data.py` (`FLAVORS` pour ce qui dépend du pays).
+- Puis `python manage.py seed_db --reset` (arrêtez `runserver` avant en local).

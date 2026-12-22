@@ -18,44 +18,39 @@ import { COUNTRY } from '../pays';
 
 const DEMO_PASSWORD = 'demo1234';
 
+const [VILLE_1 = 'Ville 1', VILLE_2 = 'Ville 2'] = (COUNTRY.cities || [])
+  .filter((city) => city.primary)
+  .map((city) => city.name);
+
+/** Comptes créés par `python manage.py seed_db` (mêmes e-mails quel que soit le pays). */
 const DEMO_ACCOUNT_GROUPS = [
   {
-    role: 'Super administrateur',
-    tone: 'bg-fuchsia-50 border-fuchsia-200 hover:border-fuchsia-300',
-    accounts: [
-      { label: 'Awa Ténin', email: 'superadmin@demo.local' },
-    ],
-  },
-  {
-    role: 'Administrateurs',
+    role: 'Administration',
     tone: 'bg-violet-50 border-violet-200 hover:border-violet-300',
     accounts: [
-      { label: 'Mamadou Kaboré', email: 'admin@demo.local' },
-      { label: 'Salimata Ouédraogo', email: 'admin2@demo.local' },
+      { label: 'Super administrateur', email: 'superadmin@demo.local' },
+      { label: 'Administrateur', email: 'admin@demo.local' },
+      { label: 'Administrateur', email: 'admin2@demo.local' },
     ],
   },
   {
     role: 'Clients',
     tone: 'bg-blue-50 border-blue-200 hover:border-blue-300',
     accounts: [
-      { label: 'Ibrahim Zongo', email: 'client@demo.local' },
-      { label: 'Aïssata Traoré', email: 'client2@demo.local' },
-      { label: 'Moussa Compaoré', email: 'client_bulk_03@demo.local' },
-      { label: 'Aminata Savadogo', email: 'client_bulk_04@demo.local' },
-      { label: 'Issa Sanou', email: 'client_bulk_05@demo.local' },
-      { label: 'Mariam Koné', email: 'client_bulk_06@demo.local' },
+      { label: `Pharmacie · ${VILLE_1}`, email: 'client@demo.local' },
+      { label: `Particulier · ${VILLE_1}`, email: 'client2@demo.local' },
+      { label: `Agroalimentaire · ${VILLE_2}`, email: 'client3@demo.local' },
+      { label: `Hôtel · ${VILLE_2}`, email: 'client4@demo.local' },
     ],
   },
   {
-    role: 'Fournisseurs',
+    role: 'Prestataires',
     tone: 'bg-emerald-50 border-emerald-200 hover:border-emerald-300',
     accounts: [
-      { label: 'Amadou Sawadogo', email: 'fournisseur@demo.local' },
-      { label: 'Fatou Bance (Presta SARL)', email: 'contact@presta-sarl.demo' },
-      { label: 'Boubacar Zoungrana', email: 'fournisseur_bulk_03@demo.local' },
-      { label: 'Clarisse Pare', email: 'fournisseur_bulk_04@demo.local' },
-      { label: 'Hamidou Bado', email: 'fournisseur_bulk_05@demo.local' },
-      { label: 'Kadidia Somé', email: 'fournisseur_bulk_06@demo.local' },
+      { label: `BTP et solaire · ${VILLE_1}`, email: 'fournisseur@demo.local' },
+      { label: `Informatique · ${VILLE_1}`, email: 'fournisseur2@demo.local' },
+      { label: `Transport · ${VILLE_2}`, email: 'fournisseur3@demo.local' },
+      { label: `Froid et maintenance · ${VILLE_2}`, email: 'fournisseur4@demo.local' },
     ],
   },
 ];

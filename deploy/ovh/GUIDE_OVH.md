@@ -373,7 +373,7 @@ bash deploy/ovh/deploy-app.sh
 
 ## Peupler / réinitialiser la base (données demo)
 
-Sur le VPS, après avoir poussé le code (`seed_business_data.py`, `seed_users.json`) :
+Sur le VPS, après avoir poussé le code (`backend/accounts/data/seed_business_data.py`) :
 
 ```bash
 cd /var/www/plateforme

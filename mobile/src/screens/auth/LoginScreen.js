@@ -19,7 +19,9 @@ import { hapticLight, hapticSuccess, hapticError } from '../../utils/haptics';
 const DEMO_ACCOUNTS = __DEV__
   ? [
       { label: 'Client', email: 'client@demo.local' },
+      { label: 'Client 2', email: 'client3@demo.local' },
       { label: 'Fournisseur', email: 'fournisseur@demo.local' },
+      { label: 'Fournisseur 2', email: 'fournisseur3@demo.local' },
     ]
   : [];
 
@@ -216,7 +218,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginBottom: spacing.sm,
   },
-  demoRow: { flexDirection: 'row', gap: 8 },
+  demoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   demoBtn: {
     paddingHorizontal: 14,
     paddingVertical: 8,
