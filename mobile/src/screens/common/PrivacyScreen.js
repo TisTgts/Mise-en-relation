@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../../components/ui';
 import { colors, radii, spacing } from '../../config/theme';
+import { APP_NAME } from '../../config/branding';
 import { PRIVACY_POLICY_URL } from '../../config/legal';
 
 const SECTIONS = [
@@ -44,7 +45,7 @@ export default function PrivacyScreen({ navigation }) {
         }}
       >
         <Text style={styles.lead}>
-          Résumé de la façon dont Weozon traite vos données dans l’application mobile.
+          Résumé de la façon dont {APP_NAME} traite vos données dans l’application mobile.
         </Text>
         {SECTIONS.map((s) => (
           <View key={s.title} style={styles.card}>

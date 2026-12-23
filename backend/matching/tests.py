@@ -425,6 +425,12 @@ class MatchingApiTests(MatchingBaseTestCase):
         self.assertIn("threshold", first)
         self.assertIn("quote", first)
 
+        filtered = self.api_client.get(reverse("matching-scores"), {"besoin_id": self.besoin.id})
+        self.assertTrue(filtered.data)
+        self.assertTrue(all(s["besoin"]["id"] == self.besoin.id for s in filtered.data))
+        other = self.api_client.get(reverse("matching-scores"), {"besoin_id": self.besoin.id + 999})
+        self.assertEqual(other.data, [])
+
 
 class MatchingDevisFlowTestCase(MatchingBaseTestCase):
     def setUp(self):

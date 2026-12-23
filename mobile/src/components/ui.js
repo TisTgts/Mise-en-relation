@@ -14,6 +14,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { colors, labelStatut, radii, shadows, spacing, statusColors } from '../config/theme';
+import { APP_NAME } from '../config/branding';
 import { hapticLight } from '../utils/haptics';
 
 export function BootstrapScreen() {
@@ -31,7 +32,7 @@ export function BootstrapScreen() {
     <View style={styles.bootstrap}>
       <Animated.View style={{ opacity: fade, transform: [{ scale }], alignItems: 'center' }}>
         <Image source={require('../../assets/logo.png')} style={styles.bootstrapLogo} />
-        <Text style={styles.bootstrapBrand}>Weozon</Text>
+        <Text style={styles.bootstrapBrand}>{APP_NAME}</Text>
         <Text style={styles.bootstrapTagline}>Mise en relation simple et locale</Text>
         <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 32 }} />
       </Animated.View>
@@ -80,7 +81,7 @@ export function Screen({ children, style, edges = ['top', 'left', 'right'] }) {
 
 /** En-tête listes / onglets — style mobile (titre large + méta + FAB optionnel). */
 export function PageHeader({
-  eyebrow = 'Weozon',
+  eyebrow = APP_NAME,
   title,
   meta,
   onAdd,
@@ -104,7 +105,7 @@ export function PageHeader({
 }
 
 /** Alias : même look que PageHeader (plus de bandeau dégradé). */
-export function HeroHeader({ title, subtitle, right, eyebrow = 'Weozon', onAdd, addLabel }) {
+export function HeroHeader({ title, subtitle, right, eyebrow = APP_NAME, onAdd, addLabel }) {
   return (
     <View style={styles.heroCompat}>
       <PageHeader
@@ -201,6 +202,60 @@ export function DateField({ label, value, onChange, error, minimumDate, placehol
           mode="date"
           display={Platform.OS === 'ios' ? 'inline' : 'default'}
           minimumDate={minimumDate}
+          onChange={onPick}
+          locale="fr-FR"
+        />
+      ) : null}
+      {open && Platform.OS === 'ios' ? (
+        <Pressable onPress={() => setOpen(false)} style={styles.dateDone}>
+          <Text style={styles.dateDoneText}>Valider</Text>
+        </Pressable>
+      ) : null}
+      {error ? <Text style={styles.fieldError}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/** Sélecteur d'heure natif. `value` / `onChange` en « HH:MM » ('' = aucune heure). */
+export function TimeField({ label, value, onChange, error, placeholder = 'Heure (facultatif)' }) {
+  const [open, setOpen] = useState(false);
+  const m = /^(\d{2}):(\d{2})/.exec(String(value || ''));
+  const selected = m ? new Date(2000, 0, 1, Number(m[1]), Number(m[2])) : null;
+
+  const onPick = (event, date) => {
+    if (Platform.OS === 'android') setOpen(false);
+    if (event?.type === 'dismissed' || !date) return;
+    onChange(`${pad2(date.getHours())}:${pad2(date.getMinutes())}`);
+  };
+
+  return (
+    <View style={styles.field}>
+      <FieldLabel text={label} />
+      <Pressable
+        onPress={() => {
+          hapticLight();
+          setOpen((o) => !o);
+        }}
+        style={[styles.input, styles.dateInput, error && styles.inputError]}
+        accessibilityRole="button"
+        accessibilityLabel={label ? String(label).replace(/\s*\*$/, '') : 'Heure'}
+      >
+        <Ionicons name="time-outline" size={18} color={selected ? colors.primary : colors.textMuted} />
+        <Text style={[styles.dateText, !selected && styles.datePlaceholder]}>
+          {selected ? value.slice(0, 5).replace(':', ' h ') : placeholder}
+        </Text>
+        {selected ? (
+          <Pressable onPress={() => onChange('')} hitSlop={10} accessibilityLabel="Retirer l’heure">
+            <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+      </Pressable>
+      {open ? (
+        <DateTimePicker
+          value={selected || new Date(2000, 0, 1, 9, 0)}
+          mode="time"
+          is24Hour
+          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
           onChange={onPick}
           locale="fr-FR"
         />

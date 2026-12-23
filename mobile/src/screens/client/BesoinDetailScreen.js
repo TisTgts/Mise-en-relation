@@ -12,9 +12,16 @@ import {
   StatusBadge,
 } from '../../components/ui';
 import { colors, radii, shadows, spacing } from '../../config/theme';
-import { deleteBesoin, fetchBesoin } from '../../services/dataService';
+import { deleteBesoin, fetchBesoin, updateBesoin } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
 import { formatDate, formatMoney, pickTitle } from '../../utils/format';
+import { isoToTime } from '../../utils/besoinForm';
+
+const formatDateTime = (iso, kind) => {
+  if (!iso) return null;
+  const time = isoToTime(iso, kind);
+  return time ? `${formatDate(iso)} · ${kind === 'limite' ? 'avant' : 'dès'} ${time.replace(':', ' h ')}` : formatDate(iso);
+};
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
@@ -74,6 +81,38 @@ export default function BesoinDetailScreen({ route, navigation }) {
   useFocusEffect(reload);
   useRefreshOnReconnect(load);
 
+  const [statusBusy, setStatusBusy] = useState(false);
+
+  const changeStatut = (statut) => {
+    const cancelling = statut === 'annulee';
+    Alert.alert(
+      cancelling ? 'Annuler le besoin' : 'Rouvrir le besoin',
+      cancelling
+        ? 'Les prestataires ne le verront plus. Vous pourrez le rouvrir plus tard.'
+        : 'Le besoin redevient visible et pourra de nouveau recevoir des correspondances.',
+      [
+        { text: 'Retour', style: 'cancel' },
+        {
+          text: cancelling ? 'Annuler le besoin' : 'Rouvrir',
+          style: cancelling ? 'destructive' : 'default',
+          onPress: async () => {
+            setStatusBusy(true);
+            setError(null);
+            try {
+              await updateBesoin(id, { statut });
+              showToast(cancelling ? 'Besoin annulé.' : 'Besoin rouvert.');
+              await load();
+            } catch (e) {
+              setError(extractErrorMessage(e, 'Le statut n’a pas pu être modifié'));
+            } finally {
+              setStatusBusy(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const onDelete = () => {
     Alert.alert('Supprimer', 'Confirmer la suppression de ce besoin ?', [
       { text: 'Annuler', style: 'cancel' },
@@ -117,7 +156,7 @@ export default function BesoinDetailScreen({ route, navigation }) {
   const precisions = Array.isArray(item.exigences_detail) ? item.exigences_detail : [];
   const budgetLabel =
     item.mode_budget === 'budget_fixe' || item.budget != null
-      ? formatMoney(item.budget)
+      ? `${formatMoney(item.budget)}${item.flexible ? ' · négociable' : ''}`
       : 'Sur devis';
 
   return (
@@ -160,12 +199,12 @@ export default function BesoinDetailScreen({ route, navigation }) {
           <InfoRow
             icon="calendar-outline"
             label="Date souhaitée"
-            value={item.date_souhaitee ? formatDate(item.date_souhaitee) : null}
+            value={formatDateTime(item.date_souhaitee, 'souhaitee')}
           />
           <InfoRow
             icon="time-outline"
             label="Date limite"
-            value={item.date_limite ? formatDate(item.date_limite) : null}
+            value={formatDateTime(item.date_limite, 'limite')}
           />
           <InfoRow icon="create-outline" label="Créé le" value={formatDate(item.created_at)} />
         </View>
@@ -191,6 +230,16 @@ export default function BesoinDetailScreen({ route, navigation }) {
             </Text>
           </View>
         ) : null}
+
+        {isOpen ? (
+          <Button
+            title="Annuler ce besoin"
+            variant="ghost"
+            icon="close-circle-outline"
+            loading={statusBusy}
+            onPress={() => changeStatut('annulee')}
+          />
+        ) : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
@@ -210,6 +259,14 @@ export default function BesoinDetailScreen({ route, navigation }) {
             variant="secondary"
             icon="create-outline"
             onPress={() => navigation.navigate('BesoinEdit', { id: item.id })}
+          />
+        ) : null}
+        {isCancelled ? (
+          <Button
+            title="Rouvrir le besoin"
+            icon="refresh-outline"
+            loading={statusBusy}
+            onPress={() => changeStatut('ouverte')}
           />
         ) : null}
         <Button title="Supprimer" variant="danger" icon="trash-outline" onPress={onDelete} />

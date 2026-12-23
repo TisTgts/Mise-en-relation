@@ -7,6 +7,7 @@ import {
   ActivityStrip,
   HomeHero,
   HomeSection,
+  MoneySummary,
   QuietEmpty,
   ShortcutRow,
 } from '../../components/HomeShell';
@@ -17,7 +18,11 @@ import { useAppData } from '../../contexts/AppDataContext';
 import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { fetchMessages, fetchMyPrestations, fetchTransactions } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
-import { transactionSummary, pickTransactionNextAction } from '../../utils/collaborationView';
+import {
+  pickTransactionNextAction,
+  transactionSummary,
+  transactionTotals,
+} from '../../utils/collaborationView';
 import { getUserId } from '../../utils/messageThreads';
 import { pickTitle } from '../../utils/format';
 
@@ -76,7 +81,13 @@ export default function FournisseurHomeScreen({ navigation }) {
   const activesList = prestations.filter((i) => i.statut === 'active');
   const actives = activesList.length;
   const recentPrestations = activesList.slice(0, 3);
-  const pendingDevis = transactions.filter((t) => t.devis_statut === 'a_proposer');
+  const pendingDevis = transactions.filter(
+    (t) =>
+      (t.devis_statut === 'a_proposer' || t.devis_statut === 'rejete_client') &&
+      t.statut !== 'terminee' &&
+      t.statut !== 'annulee'
+  );
+  const totals = transactionTotals(transactions);
   const collabsActives = transactions.filter(
     (t) => t.statut !== 'terminee' && t.statut !== 'annulee'
   );
@@ -129,6 +140,13 @@ export default function FournisseurHomeScreen({ navigation }) {
               value: unread,
               onPress: () => navigation.navigate('MessagesTab'),
             },
+          ]}
+        />
+
+        <MoneySummary
+          items={[
+            { label: 'Chiffre d’affaires', value: totals.done, hint: 'Missions terminées' },
+            { label: 'En cours', value: totals.ongoing, hint: 'Montants convenus' },
           ]}
         />
 

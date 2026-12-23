@@ -15,6 +15,7 @@ import { Button, ErrorBanner, Field, PasswordField } from '../../components/ui';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { colors, radii, spacing } from '../../config/theme';
+import { APP_NAME } from '../../config/branding';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '../../config/legal';
 import { hapticSuccess, hapticError } from '../../utils/haptics';
 
@@ -72,10 +73,23 @@ export default function RegisterScreen({ navigation }) {
     });
     if (result?.success) {
       hapticSuccess();
+      const confirm = result.emailConfirmationRequired
+        ? {
+            email: result.email || form.email.trim(),
+            message: result.message,
+            devCode: result.devCode || '',
+          }
+        : null;
       if (result.needsLogin) {
         clearError();
         showToast('Compte créé. Connectez-vous pour continuer.', 'success');
         navigation.navigate('Login', { email: form.email.trim() });
+      } else if (form.type_utilisateur === 'fournisseur') {
+        showToast('Compte créé. Présentez maintenant votre activité.', 'success');
+        setTimeout(() => {
+          const { navigationRef } = require('../../navigation/RootNavigator');
+          if (navigationRef.isReady()) navigationRef.navigate('ProviderOnboarding', { confirm });
+        }, 250);
       } else if (result.emailConfirmationRequired) {
         showToast(result.message || 'Compte créé. Confirmez votre e-mail.', 'success');
         // La session est active : l'écran Auth disparaît ; on ouvre ConfirmEmail sur la pile app.
@@ -115,7 +129,7 @@ export default function RegisterScreen({ navigation }) {
           <View style={styles.header}>
             <Image source={require('../../../assets/logo.png')} style={styles.logo} />
             <Text style={styles.brand}>Créer un compte</Text>
-            <Text style={styles.subtitle}>Rejoignez Weozon en tant que client ou fournisseur.</Text>
+            <Text style={styles.subtitle}>Rejoignez {APP_NAME} en tant que client ou fournisseur.</Text>
           </View>
 
           <View style={styles.form}>
@@ -139,6 +153,12 @@ export default function RegisterScreen({ navigation }) {
                 );
               })}
             </View>
+
+            {form.type_utilisateur === 'fournisseur' ? (
+              <Text style={styles.stepHint}>
+                Étape 1 sur 3 : votre compte. Vous présenterez ensuite vos prestations et vos zones.
+              </Text>
+            ) : null}
 
             <Field
               label="Prénom"
@@ -270,6 +290,15 @@ const styles = StyleSheet.create({
   roleLabel: { fontWeight: '800', color: colors.text, marginBottom: 4 },
   roleLabelActive: { color: colors.primaryDark },
   roleHint: { fontSize: 12, color: colors.textMuted },
+  stepHint: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.primaryDark,
+    backgroundColor: colors.primaryMuted,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    marginBottom: spacing.md,
+  },
   legalRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Animated,
-  Linking,
+  Image,
   Platform,
   Pressable,
   RefreshControl,
@@ -16,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
 import {
   Button,
   Chip,
@@ -32,10 +34,10 @@ import LocationPicker from '../../components/LocationPicker';
 import { colors, radii, shadows, spacing } from '../../config/theme';
 import { useAuth } from '../../contexts/AuthContext';
 import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
-import { fetchMyProfile, updateMe, updateProfile } from '../../services/dataService';
+import { fetchMyProfile, updateMe, updateProfile, uploadProfilePhoto } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
-import { API_BASE_URL } from '../../config/api';
-import { TERMS_URL } from '../../config/legal';
+import { API_BASE_URL, mediaUrl } from '../../config/api';
+import { APP_NAME } from '../../config/branding';
 import { captureCurrentLocation } from '../../utils/geolocation';
 import { parseLieuIntervention } from '../../utils/location';
 
@@ -119,6 +121,47 @@ export default function ProfileScreen({ navigation }) {
   const [zonesSelected, setZonesSelected] = useState([]);
   const [locating, setLocating] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const photoUri = mediaUrl(user?.photo_profil || profile?.user?.photo_profil);
+
+  const uploadPhoto = async (fromCamera) => {
+    const perm = fromCamera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert(
+        'Permission refusée',
+        fromCamera
+          ? "Autorisez l'accès à la caméra dans les réglages."
+          : "Autorisez l'accès aux photos dans les réglages."
+      );
+      return;
+    }
+    const options = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 };
+    const result = fromCamera
+      ? await ImagePicker.launchCameraAsync(options)
+      : await ImagePicker.launchImageLibraryAsync(options);
+    if (result.canceled || !result.assets?.[0]) return;
+    setPhotoBusy(true);
+    setError(null);
+    try {
+      const data = await uploadProfilePhoto(result.assets[0]);
+      updateUser?.({ photo_profil: data?.photo_profil || null });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (e) {
+      setError(extractErrorMessage(e, 'La photo n’a pas pu être envoyée'));
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const onChangePhoto = () => {
+    Alert.alert('Photo de profil', 'Choisir une source', [
+      { text: 'Galerie', onPress: () => uploadPhoto(false) },
+      { text: 'Appareil photo', onPress: () => uploadPhoto(true) },
+      { text: 'Annuler', style: 'cancel' },
+    ]);
+  };
 
   const fade = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(16)).current;
@@ -451,18 +494,48 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.orbB} />
 
           <Animated.View style={{ opacity: fade, transform: [{ translateY: slide }] }}>
-            <Text style={styles.brand}>Weozon</Text>
+            <Text style={styles.brand}>{APP_NAME}</Text>
             <Text style={styles.heroEyebrow}>Mon compte</Text>
 
             <View style={styles.identity}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{initialsOf(user)}</Text>
-              </View>
+              <Pressable
+                onPress={onChangePhoto}
+                disabled={photoBusy}
+                style={styles.avatar}
+                accessibilityRole="button"
+                accessibilityLabel="Changer la photo de profil"
+              >
+                {photoUri ? (
+                  <Image source={{ uri: photoUri }} style={styles.avatarImage} />
+                ) : (
+                  <Text style={styles.avatarText}>{initialsOf(user)}</Text>
+                )}
+                <View style={styles.avatarBadge}>
+                  {photoBusy ? (
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <Ionicons name="camera" size={13} color={colors.primary} />
+                  )}
+                </View>
+              </Pressable>
               <View style={{ flex: 1 }}>
                 <Text style={styles.name} numberOfLines={1}>
                   {displayName}
                 </Text>
                 <Text style={styles.roleOnHero}>{roleLabel}</Text>
+                {isFournisseur && profile ? (
+                  <View style={styles.ratingRow}>
+                    <Ionicons name="star" size={13} color="#FCD34D" />
+                    <Text style={styles.ratingText}>
+                      {Number(profile.note_moyenne) > 0
+                        ? Number(profile.note_moyenne).toFixed(1).replace('.', ',')
+                        : 'Pas encore noté'}
+                      {' · '}
+                      {Number(profile.services_effectues) || 0} mission
+                      {Number(profile.services_effectues) > 1 ? 's' : ''}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             </View>
 
@@ -714,12 +787,12 @@ export default function ProfileScreen({ navigation }) {
               <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </Pressable>
             <Pressable
-              onPress={() => Linking.openURL(TERMS_URL)}
+              onPress={() => navigation.navigate('Terms')}
               style={({ pressed }) => [styles.legalBtn, pressed && { opacity: 0.85 }]}
             >
               <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} />
               <Text style={styles.legalText}>Politique d’usage</Text>
-              <Ionicons name="open-outline" size={16} color={colors.textMuted} />
+              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
             </Pressable>
           <Pressable
             onPress={onLogout}
@@ -833,6 +906,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  avatarImage: { width: '100%', height: '100%', borderRadius: 20 },
+  avatarBadge: {
+    position: 'absolute',
+    right: -6,
+    bottom: -6,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
+  ratingText: { fontSize: 13, fontWeight: '600', color: 'rgba(255,255,255,0.92)' },
   avatarText: {
     fontSize: 22,
     fontWeight: '800',

@@ -1,3 +1,5 @@
-/** Liens légaux (site public Weozon). */
-export const PRIVACY_POLICY_URL = 'https://toghinis.com/confidentialite';
-export const TERMS_URL = 'https://toghinis.com/cgu';
+import { APP_SITE_URL } from './branding';
+
+/** Liens légaux (site public). */
+export const PRIVACY_POLICY_URL = `${APP_SITE_URL}/confidentialite`;
+export const TERMS_URL = `${APP_SITE_URL}/cgu`;
