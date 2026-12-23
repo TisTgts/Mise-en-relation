@@ -1,13 +1,13 @@
-/** Palette Weozon — bleu contemporain. */
+/** Palette Weozon : orange du logo. */
 export const colors = {
-  primary: '#1D4ED8',
-  primaryDark: '#1E3A8A',
-  primaryMid: '#3B82F6',
-  primarySoft: '#DBEAFE',
-  primaryMuted: '#EFF6FF',
-  accent: '#0EA5E9',
+  primary: '#EA580C',
+  primaryDark: '#9A3412',
+  primaryMid: '#F97316',
+  primarySoft: '#FFEDD5',
+  primaryMuted: '#FFF7ED',
+  accent: '#F59E0B',
   /** Halo décoratif des en-têtes colorés. */
-  heroGlow: 'rgba(14,165,233,0.22)',
+  heroGlow: 'rgba(251,191,36,0.25)',
   background: '#F1F5F9',
   surface: '#FFFFFF',
   text: '#0F172A',

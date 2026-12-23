@@ -101,7 +101,7 @@ export default {
         'expo-notifications',
         {
           icon: './assets/icon.png',
-          color: '#1D4ED8',
+          color: '#EA580C',
           defaultChannel: 'messages',
         },
       ],
