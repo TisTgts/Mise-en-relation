@@ -111,8 +111,38 @@ export async function clientConfirm(id) {
   return data;
 }
 
+export async function requestAdminApproval(id) {
+  const { data } = await apiClient.post(API_ENDPOINTS.SERVICES.TRANSACTION_REQUEST_ADMIN(id), {});
+  return data;
+}
+
+export async function fetchTransactionBesoin(id) {
+  const { data } = await apiClient.get(API_ENDPOINTS.SERVICES.TRANSACTION_BESOIN_DETAILS(id));
+  return data;
+}
+
 export async function findMatchesForBesoin(id) {
   const { data } = await apiClient.post(API_ENDPOINTS.MATCHING.FIND_FOR_BESOIN(id), {});
+  return data;
+}
+
+export async function fetchMatchingScores(besoinId) {
+  const { data } = await apiClient.get(API_ENDPOINTS.MATCHING.SCORES, {
+    params: besoinId ? { besoin_id: besoinId } : undefined,
+  });
+  const list = Array.isArray(data) ? data : [];
+  return besoinId ? list.filter((s) => Number(s?.besoin?.id) === Number(besoinId)) : list;
+}
+
+export async function syncDevisOpportunities(besoinId) {
+  const { data } = await apiClient.post(API_ENDPOINTS.MATCHING.SYNC_DEVIS_OPPORTUNITIES(besoinId), {});
+  return data;
+}
+
+export async function fetchMatchedProviderProfile(fournisseurId, besoinId) {
+  const { data } = await apiClient.get(API_ENDPOINTS.MATCHING.CLIENT_FOURNISSEUR_PROFIL(fournisseurId), {
+    params: { besoin_id: besoinId },
+  });
   return data;
 }
 
@@ -190,6 +220,19 @@ export async function fetchMyProfile() {
 
 export async function updateMe(payload) {
   const { data } = await apiClient.patch(API_ENDPOINTS.USER.ME, payload);
+  return data;
+}
+
+export async function uploadProfilePhoto(asset) {
+  const form = new FormData();
+  form.append('photo_profil', {
+    uri: asset.uri,
+    name: asset.fileName || 'photo.jpg',
+    type: asset.mimeType || 'image/jpeg',
+  });
+  const { data } = await apiClient.patch(API_ENDPOINTS.USER.ME, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
   return data;
 }
 

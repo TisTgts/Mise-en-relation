@@ -78,6 +78,14 @@ function resolveApiBaseUrl() {
 const resolvedApiBaseUrl = resolveApiBaseUrl();
 export const API_BASE_URL = assertSecureApiUrl(resolvedApiBaseUrl);
 
+/** URL de média renvoyée par l'API (absolue ou « /media/... ») → URL utilisable par <Image>. */
+export function mediaUrl(path) {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const origin = API_BASE_URL.replace(/\/api\/?$/, '');
+  return `${origin}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
 export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: `${API_BASE_URL}/accounts/login/`,
@@ -123,6 +131,10 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/services/transactions/${id}/client-verify/`,
     TRANSACTION_CLIENT_CONFIRM: (id) =>
       `${API_BASE_URL}/services/transactions/${id}/client-confirm/`,
+    TRANSACTION_REQUEST_ADMIN: (id) =>
+      `${API_BASE_URL}/services/transactions/${id}/request-admin-approval/`,
+    TRANSACTION_BESOIN_DETAILS: (id) =>
+      `${API_BASE_URL}/services/transactions/${id}/besoin-details/`,
     MESSAGES: `${API_BASE_URL}/services/messages/`,
     MESSAGES_MARK_READ: `${API_BASE_URL}/services/messages/mark-read/`,
   },
@@ -134,6 +146,9 @@ export const API_ENDPOINTS = {
     CLIENT_CONFIRMER: `${API_BASE_URL}/matching/client/confirmer-match/`,
     CLIENT_FOURNISSEUR_PROFIL: (id) =>
       `${API_BASE_URL}/matching/client/fournisseurs/${id}/profil/`,
+    SCORES: `${API_BASE_URL}/matching/scores/`,
+    SYNC_DEVIS_OPPORTUNITIES: (besoinId) =>
+      `${API_BASE_URL}/matching/besoin/${besoinId}/sync-devis-opportunities/`,
   },
   PAYMENTS: {
     MON_ABONNEMENT: `${API_BASE_URL}/payments/mon-abonnement/`,

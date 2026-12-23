@@ -163,6 +163,9 @@ def get_matching_scores(request):
     """Scores effectifs de matching pour l'utilisateur (dernière version par paire)."""
     user = request.user
     merged = merge_effective_correspondences()
+    besoin_filter = request.query_params.get("besoin_id")
+    if besoin_filter and str(besoin_filter).isdigit():
+        merged = {key: entry for key, entry in merged.items() if key[0] == int(besoin_filter)}
     if not merged:
         return Response([])
 

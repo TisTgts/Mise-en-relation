@@ -37,6 +37,27 @@ export function normalizeMatchItem(item) {
   };
 }
 
+/** Besoin sur devis ou prestation sur devis : le flux devis est obligatoire. */
+export function matchRequiresQuote(besoin, prestation) {
+  return besoin?.mode_budget === 'sur_devis' || prestation?.mode_tarification === 'devis';
+}
+
+/** Le client peut lancer lui-même le matching (Premium actif ou accès accordé par l'admin). */
+export function clientCanSelfLaunchMatching(user) {
+  if (!user || user.type_utilisateur !== 'client') return false;
+  if (user.matching_self_service === true) return true;
+  return user.client_abonnement_type === 'premium' && user.client_abonnement_actif === true;
+}
+
+export const SCORE_CRITERIA = [
+  ['competence', 'Compétence'],
+  ['geographie', 'Zone'],
+  ['disponibilite', 'Disponibilité'],
+  ['fiabilite', 'Fiabilité'],
+  ['prix', 'Prix'],
+  ['abonnement', 'Abonnement'],
+];
+
 export function normalizeMatches(payload) {
   if (!payload) return [];
   let list = [];

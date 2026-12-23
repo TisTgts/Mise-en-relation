@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, ErrorBanner, Field, PasswordField } from '../../components/ui';
 import { useAuth } from '../../contexts/AuthContext';
 import { colors, radii, spacing } from '../../config/theme';
+import { APP_NAME } from '../../config/branding';
 import { hapticLight, hapticSuccess, hapticError } from '../../utils/haptics';
 
 /** Uniquement en développement — pas de mots de passe en dur dans le dépôt. */
@@ -74,7 +75,7 @@ export default function LoginScreen({ navigation, route }) {
         >
           <View style={styles.header}>
             <Image source={require('../../../assets/logo.png')} style={styles.logo} />
-            <Text style={styles.brand}>Yèèla</Text>
+            <Text style={styles.brand}>{APP_NAME}</Text>
             <Text style={styles.subtitle}>Connectez-vous à votre compte</Text>
           </View>
 

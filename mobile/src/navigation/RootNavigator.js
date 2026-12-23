@@ -32,6 +32,7 @@ import PrestationCreateScreen from '../screens/fournisseur/PrestationCreateScree
 import PrestationMatchingScreen from '../screens/fournisseur/PrestationMatchingScreen';
 import PrestationEditScreen from '../screens/fournisseur/PrestationEditScreen';
 import PrestationDetailScreen from '../screens/fournisseur/PrestationDetailScreen';
+import ProviderOnboardingScreen from '../screens/fournisseur/ProviderOnboardingScreen';
 
 import CollaborationsScreen from '../screens/shared/CollaborationsScreen';
 import CollaborationDetailScreen from '../screens/shared/CollaborationDetailScreen';
@@ -39,6 +40,7 @@ import MessageThreadScreen from '../screens/shared/MessageThreadScreen';
 import MessagesScreen from '../screens/common/MessagesScreen';
 import ProfileScreen from '../screens/common/ProfileScreen';
 import PrivacyScreen from '../screens/common/PrivacyScreen';
+import TermsScreen from '../screens/common/TermsScreen';
 import AbonnementScreen from '../screens/common/AbonnementScreen';
 
 const AuthStack = createNativeStackNavigator();
@@ -263,9 +265,19 @@ function AppStacks({ role }) {
         options={{ headerShown: false, presentation: 'modal' }}
       />
       <RootStack.Screen
+        name="Terms"
+        component={TermsScreen}
+        options={{ headerShown: false, presentation: 'modal' }}
+      />
+      <RootStack.Screen
         name="ConfirmEmail"
         component={ConfirmEmailScreen}
         options={{ headerShown: false, presentation: 'modal' }}
+      />
+      <RootStack.Screen
+        name="ProviderOnboarding"
+        component={ProviderOnboardingScreen}
+        options={{ headerShown: false, gestureEnabled: false }}
       />
     </RootStack.Navigator>
   );

@@ -16,9 +16,11 @@ import {
   FieldLabel,
   InlineError,
   Subtitle,
+  TimeField,
   Title,
   fromDateKey,
 } from '../../components/ui';
+import FlexibleToggle from '../../components/FlexibleToggle';
 import { useToast } from '../../contexts/ToastContext';
 import { colors, radii, spacing } from '../../config/theme';
 import { createBesoin, fetchCategories } from '../../services/dataService';
@@ -74,6 +76,9 @@ export default function BesoinCreateScreen({ navigation }) {
     type_service: '',
     date_souhaitee: '',
     date_limite: '',
+    heure_souhaitee: '',
+    heure_limite: '',
+    flexible: false,
   });
   const [typeChoice, setTypeChoice] = useState('');
   const [categoriesError, setCategoriesError] = useState(null);
@@ -210,7 +215,7 @@ export default function BesoinCreateScreen({ navigation }) {
         lieu_intervention: location.label?.trim() || form.lieu_intervention.trim() || 'À préciser',
         urgence: form.urgence,
         mode_budget: form.mode_budget,
-        flexible: true,
+        flexible: form.mode_budget === 'budget_fixe' && form.flexible,
         ...besoinDatesPayload(form),
       };
       if (form.mode_budget === 'budget_fixe') {
@@ -353,12 +358,22 @@ export default function BesoinCreateScreen({ navigation }) {
             error={fieldErrors.date_souhaitee}
             minimumDate={today}
           />
+          <TimeField
+            label="À partir de"
+            value={form.heure_souhaitee}
+            onChange={(v) => set('heure_souhaitee', v)}
+          />
           <DateField
             label="Au plus tard le *"
             value={form.date_limite}
             onChange={(v) => set('date_limite', v)}
             error={fieldErrors.date_limite}
             minimumDate={fromDateKey(form.date_souhaitee) || today}
+          />
+          <TimeField
+            label="Avant"
+            value={form.heure_limite}
+            onChange={(v) => set('heure_limite', v)}
           />
         </View>
       ) : null}
@@ -387,6 +402,9 @@ export default function BesoinCreateScreen({ navigation }) {
               keyboardType="numeric"
               placeholder="Ex. 150000"
             />
+          ) : null}
+          {form.mode_budget === 'budget_fixe' ? (
+            <FlexibleToggle value={form.flexible} onChange={(v) => set('flexible', v)} />
           ) : (
             <View style={styles.hintCard}>
               <Text style={styles.hintText}>
@@ -406,7 +424,9 @@ export default function BesoinCreateScreen({ navigation }) {
             {form.date_souhaitee ? (
               <Text style={styles.summaryLine}>
                 Pour le {formatDayLabel(form.date_souhaitee)}
+                {form.heure_souhaitee ? ` dès ${form.heure_souhaitee.replace(':', ' h ')}` : ''}
                 {form.date_limite ? `, au plus tard le ${formatDayLabel(form.date_limite)}` : ''}
+                {form.date_limite && form.heure_limite ? ` avant ${form.heure_limite.replace(':', ' h ')}` : ''}
               </Text>
             ) : null}
             {specificFields

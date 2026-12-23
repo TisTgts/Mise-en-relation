@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../../components/ui';
 import { colors, radii, spacing } from '../../config/theme';
+import { APP_NAME } from '../../config/branding';
 import { markOnboardingDone } from '../../utils/onboarding';
 import { hapticLight } from '../../utils/haptics';
 
@@ -62,7 +63,7 @@ export default function OnboardingScreen({ onDone }) {
 
       <View style={styles.brandRow}>
         <Image source={require('../../../assets/logo.png')} style={styles.logo} />
-        <Text style={styles.brand}>Yèèla</Text>
+        <Text style={styles.brand}>{APP_NAME}</Text>
       </View>
 
       <FlatList

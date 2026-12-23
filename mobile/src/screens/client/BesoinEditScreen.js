@@ -17,16 +17,18 @@ import {
   LoadingBlock,
   Screen,
   Subtitle,
+  TimeField,
   Title,
   fromDateKey,
   toDateKey,
 } from '../../components/ui';
+import FlexibleToggle from '../../components/FlexibleToggle';
 import { useToast } from '../../contexts/ToastContext';
 import { colors, spacing } from '../../config/theme';
 import { fetchBesoin, fetchCategories, updateBesoin } from '../../services/dataService';
 import { extractErrorMessage, extractFieldErrors } from '../../services/authService';
 import { parseLieuIntervention } from '../../utils/location';
-import { besoinDatesPayload } from '../../utils/besoinForm';
+import { besoinDatesOrderError, besoinDatesPayload, isoToTime } from '../../utils/besoinForm';
 
 const OTHER = '__autre__';
 const URGENCE_LABELS = {
@@ -63,6 +65,9 @@ export default function BesoinEditScreen({ route, navigation }) {
     type_service: '',
     date_souhaitee: '',
     date_limite: '',
+    heure_souhaitee: '',
+    heure_limite: '',
+    flexible: false,
   });
   const [typeChoice, setTypeChoice] = useState('');
   const [location, setLocation] = useState({ ville: '', quartier: '', adresse: '', label: '' });
@@ -106,6 +111,9 @@ export default function BesoinEditScreen({ route, navigation }) {
           type_service: type,
           date_souhaitee: isoToDateKey(besoin.date_souhaitee),
           date_limite: isoToDateKey(besoin.date_limite),
+          heure_souhaitee: isoToTime(besoin.date_souhaitee, 'souhaitee'),
+          heure_limite: isoToTime(besoin.date_limite, 'limite'),
+          flexible: !!besoin.flexible,
         });
         setInitialCategorie(catId);
         setExigences(besoin.exigences && typeof besoin.exigences === 'object' ? besoin.exigences : {});
@@ -166,9 +174,7 @@ export default function BesoinEditScreen({ route, navigation }) {
     if (!form.intitule.trim()) next.intitule = "L'intitulé est obligatoire.";
     if (!form.description.trim()) next.description = 'La description est obligatoire.';
     if (!location.ville?.trim()) next.lieu = 'Choisissez une ville d’intervention.';
-    if (form.date_souhaitee && form.date_limite && form.date_limite < form.date_souhaitee) {
-      next.date_limite = 'La date limite doit être postérieure à la date souhaitée.';
-    }
+    Object.assign(next, besoinDatesOrderError(form));
     if (form.mode_budget === 'budget_fixe' && !(Number(form.budget) > 0)) {
       next.budget = 'Indiquez un montant supérieur à 0 ou choisissez « Sur devis ».';
     }
@@ -195,7 +201,7 @@ export default function BesoinEditScreen({ route, navigation }) {
         lieu_intervention: location.label?.trim() || form.lieu_intervention.trim() || 'À préciser',
         urgence: form.urgence,
         mode_budget: form.mode_budget,
-        flexible: true,
+        flexible: form.mode_budget === 'budget_fixe' && form.flexible,
         ...besoinDatesPayload(form),
       };
       if (sendExigences) payload.exigences = cleanPrecisions(exigences);
@@ -322,6 +328,9 @@ export default function BesoinEditScreen({ route, navigation }) {
         placeholder="Pas de date"
         clearLabel="Retirer la date souhaitée"
       />
+      {form.date_souhaitee ? (
+        <TimeField label="À partir de" value={form.heure_souhaitee} onChange={(v) => set('heure_souhaitee', v)} />
+      ) : null}
       <DateField
         label="Au plus tard le"
         value={form.date_limite}
@@ -331,6 +340,9 @@ export default function BesoinEditScreen({ route, navigation }) {
         placeholder="Pas de date limite"
         clearLabel="Retirer la date limite"
       />
+      {form.date_limite ? (
+        <TimeField label="Avant" value={form.heure_limite} onChange={(v) => set('heure_limite', v)} />
+      ) : null}
 
       <Text style={styles.label}>Budget</Text>
       <View style={styles.chips}>
@@ -353,6 +365,9 @@ export default function BesoinEditScreen({ route, navigation }) {
           error={fieldErrors.budget}
           keyboardType="numeric"
         />
+      ) : null}
+      {form.mode_budget === 'budget_fixe' ? (
+        <FlexibleToggle value={form.flexible} onChange={(v) => set('flexible', v)} />
       ) : null}
 
       <Button title="Enregistrer" onPress={onSubmit} loading={saving} icon="save-outline" />

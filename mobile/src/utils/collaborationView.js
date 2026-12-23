@@ -50,6 +50,17 @@ function pickPartnerName(tx, role) {
   );
 }
 
+const ADMIN_VALIDATION_LABELS = {
+  non_requise: 'Non demandée',
+  en_attente: 'En attente',
+  acceptee: 'Acceptée',
+  rejetee: 'Refusée',
+};
+
+export function labelAdminValidation(statut) {
+  return ADMIN_VALIDATION_LABELS[statut || 'non_requise'] || statut;
+}
+
 export function labelTransactionStatut(statut) {
   return TX_STATUT_LABELS[statut] || statut || '-';
 }
@@ -81,6 +92,24 @@ export function pickTransactionAmount(tx) {
     return tx.devis_montant_propose;
   }
   return null;
+}
+
+function agreedAmount(tx) {
+  if (tx.prix_final != null && tx.prix_final !== '') return Number(tx.prix_final) || 0;
+  if (tx.devis_statut === 'accepte_client') return Number(tx.devis_montant_propose) || 0;
+  return 0;
+}
+
+/** Montants convenus (FCFA) : collaborations terminées et en cours. */
+export function transactionTotals(list = []) {
+  return list.reduce(
+    (acc, tx) => {
+      if (tx.statut === 'terminee') acc.done += agreedAmount(tx);
+      else if (tx.statut !== 'annulee') acc.ongoing += agreedAmount(tx);
+      return acc;
+    },
+    { done: 0, ongoing: 0 }
+  );
 }
 
 export function formatTransactionAmount(tx) {
@@ -116,8 +145,17 @@ export function pickTransactionNextAction(tx, role = 'client') {
   const devis = tx.devis_statut || 'non_requis';
   const isClient = role === 'client';
 
+  if (tx.validation_admin_statut === 'en_attente') {
+    return { label: 'Validation de l’administrateur en attente', icon: 'hourglass-outline', tone: 'muted' };
+  }
   if (!isClient && devis === 'a_proposer') {
     return { label: 'Proposer un devis', icon: 'receipt-outline', tone: 'primary' };
+  }
+  if (!isClient && devis === 'rejete_client') {
+    return { label: 'Proposer un nouveau devis', icon: 'receipt-outline', tone: 'primary' };
+  }
+  if (isClient && devis === 'rejete_client') {
+    return { label: 'Attendre un nouveau devis', icon: 'hourglass-outline', tone: 'muted' };
   }
   if (isClient && devis === 'en_attente_client') {
     return { label: 'Répondre au devis', icon: 'receipt-outline', tone: 'warning' };

@@ -10,6 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { colors, radii, shadows, spacing } from '../config/theme';
+import { APP_NAME } from '../config/branding';
 
 export function HomeHero({
   firstName,
@@ -39,7 +40,7 @@ export function HomeHero({
       <View style={styles.orbB} />
 
       <Animated.View style={{ opacity: fade, transform: [{ translateY: slide }] }}>
-        <Text style={styles.brand}>Yèèla</Text>
+        <Text style={styles.brand}>{APP_NAME}</Text>
         <Text style={styles.role}>{roleLabel}</Text>
         <Text style={styles.hello}>
           Bonjour{firstName ? `, ${firstName}` : ''}
@@ -79,6 +80,24 @@ export function ActivityStrip({ items }) {
             <Text style={styles.stripLabel}>{item.label}</Text>
           </Pressable>
         </React.Fragment>
+      ))}
+    </View>
+  );
+}
+
+/** Deux montants clés en FCFA (ex. chiffre d'affaires / en cours). */
+export function MoneySummary({ items }) {
+  return (
+    <View style={styles.money}>
+      {items.map((item) => (
+        <View key={item.label} style={[styles.moneyTile, shadows.card]}>
+          <Text style={styles.moneyLabel}>{item.label}</Text>
+          <Text style={styles.moneyValue} numberOfLines={1} adjustsFontSizeToFit>
+            {Math.round(item.value || 0).toLocaleString('fr-FR')}
+            <Text style={styles.moneyUnit}> FCFA</Text>
+          </Text>
+          {item.hint ? <Text style={styles.moneyHint}>{item.hint}</Text> : null}
+        </View>
       ))}
     </View>
   );
@@ -262,6 +281,24 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
+  money: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.lg,
+  },
+  moneyTile: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+  },
+  moneyLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
+  moneyValue: { marginTop: 4, fontSize: 20, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
+  moneyUnit: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
+  moneyHint: { marginTop: 2, fontSize: 11, color: colors.textMuted },
   section: {
     marginBottom: spacing.lg,
     paddingHorizontal: spacing.lg,

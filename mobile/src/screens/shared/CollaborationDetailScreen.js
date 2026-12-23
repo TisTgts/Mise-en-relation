@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import ReviewModal from '../../components/ReviewModal';
@@ -21,14 +21,17 @@ import {
   clientConfirm,
   clientVerify,
   fetchTransaction,
+  fetchTransactionBesoin,
   markWorkDone,
   proposeDevis,
+  requestAdminApproval,
   respondDevis,
   submitTransactionReview,
 } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
-import { formatDate } from '../../utils/format';
+import { formatDate, formatMoney } from '../../utils/format';
 import {
+  labelAdminValidation,
   labelDevisStatut,
   pickTransactionNextAction,
   pickTransactionReview,
@@ -68,7 +71,26 @@ export default function CollaborationDetailScreen({ route, navigation }) {
   const [montant, setMontant] = useState('');
   const [devisDesc, setDevisDesc] = useState('');
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [besoin, setBesoin] = useState({ open: false, loading: false, data: null });
   const { showToast } = useToast();
+
+  const toggleBesoin = async () => {
+    if (besoin.open) {
+      setBesoin((b) => ({ ...b, open: false }));
+      return;
+    }
+    if (besoin.data) {
+      setBesoin((b) => ({ ...b, open: true }));
+      return;
+    }
+    setBesoin({ open: true, loading: true, data: null });
+    try {
+      setBesoin({ open: true, loading: false, data: await fetchTransactionBesoin(id) });
+    } catch (e) {
+      setBesoin({ open: false, loading: false, data: null });
+      setError(extractErrorMessage(e, 'Détail du besoin indisponible'));
+    }
+  };
 
   const load = useCallback(async () => {
     if (!id) {
@@ -133,6 +155,9 @@ export default function CollaborationDetailScreen({ route, navigation }) {
   const verifDone = !!tx.verification_client_effectuee;
   const verifOk = !!tx.verification_client_validee;
   const workDone = !!tx.travail_fournisseur_termine;
+  const adminStatut = tx.validation_admin_statut || 'non_requise';
+  const adminPending = adminStatut === 'en_attente';
+  const closed = tx.statut === 'terminee' || tx.statut === 'annulee';
   const stepIndex =
     tx.statut === 'terminee'
       ? 3
@@ -187,6 +212,53 @@ export default function CollaborationDetailScreen({ route, navigation }) {
           {devis !== 'non_requis' ? (
             <InfoLine icon="receipt-outline" label="Devis" value={labelDevisStatut(devis)} />
           ) : null}
+          {adminStatut !== 'non_requise' ? (
+            <InfoLine
+              icon="shield-outline"
+              label="Validation administrateur"
+              value={labelAdminValidation(adminStatut)}
+            />
+          ) : null}
+          <Pressable onPress={toggleBesoin} style={styles.besoinToggle} hitSlop={6}>
+            <Text style={styles.besoinToggleText}>
+              {besoin.open ? 'Masquer le détail du besoin' : 'Voir le détail du besoin'}
+            </Text>
+            <Ionicons name={besoin.open ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
+          </Pressable>
+          {besoin.open ? (
+            besoin.loading ? (
+              <Text style={styles.besoinMuted}>Chargement…</Text>
+            ) : besoin.data ? (
+              <View style={styles.besoinBody}>
+                {besoin.data.description ? (
+                  <Text style={styles.besoinDesc}>{besoin.data.description}</Text>
+                ) : null}
+                <InfoLine
+                  icon="pricetag-outline"
+                  label="Catégorie"
+                  value={besoin.data.categorie_nom || besoin.data.type_service}
+                />
+                <InfoLine
+                  icon="cash-outline"
+                  label="Budget"
+                  value={besoin.data.budget != null ? formatMoney(besoin.data.budget) : 'Sur devis'}
+                />
+                <InfoLine
+                  icon="calendar-outline"
+                  label="Date souhaitée"
+                  value={besoin.data.date_souhaitee ? formatDate(besoin.data.date_souhaitee) : null}
+                />
+                <InfoLine
+                  icon="time-outline"
+                  label="Date limite"
+                  value={besoin.data.date_limite ? formatDate(besoin.data.date_limite) : null}
+                />
+                {(Array.isArray(besoin.data.exigences_detail) ? besoin.data.exigences_detail : []).map((p) => (
+                  <InfoLine key={p.key} icon="list-outline" label={p.label} value={String(p.value)} />
+                ))}
+              </View>
+            ) : null
+          ) : null}
         </View>
 
         <View style={styles.timeline}>
@@ -225,21 +297,38 @@ export default function CollaborationDetailScreen({ route, navigation }) {
           </View>
         ) : null}
 
-        {!isClient && devis === 'a_proposer' ? (
+        {!isClient && !closed && (devis === 'a_proposer' || devis === 'rejete_client') ? (
           <View style={styles.actionBlock}>
-            <Text style={styles.actionTitle}>Proposer un devis</Text>
+            <Text style={styles.actionTitle}>
+              {devis === 'rejete_client' ? 'Proposer un nouveau devis' : 'Proposer un devis'}
+            </Text>
+            {devis === 'rejete_client' ? (
+              <Text style={styles.actionHint}>
+                Le client a refusé votre précédente proposition. Ajustez le montant ou le détail.
+              </Text>
+            ) : null}
             <Field label="Montant (FCFA)" value={montant} onChangeText={setMontant} keyboardType="numeric" />
             <Field label="Détail" value={devisDesc} onChangeText={setDevisDesc} multiline />
             <Button
               title="Envoyer le devis"
               loading={busy}
               onPress={() =>
-                run(
-                  () => proposeDevis(id, { montant, description: devisDesc || 'Devis' }),
-                  'Devis envoyé au client'
-                )
+                run(async () => {
+                  await proposeDevis(id, { montant, description: devisDesc || 'Devis' });
+                  setMontant('');
+                  setDevisDesc('');
+                }, 'Devis envoyé au client')
               }
             />
+          </View>
+        ) : null}
+
+        {isClient && devis === 'rejete_client' && !closed ? (
+          <View style={styles.actionBlock}>
+            <Text style={styles.actionHint}>
+              Vous avez refusé le devis. Le prestataire peut vous en proposer un nouveau ; échangez avec lui
+              par message pour préciser vos attentes.
+            </Text>
           </View>
         ) : null}
 
@@ -293,8 +382,38 @@ export default function CollaborationDetailScreen({ route, navigation }) {
           <Button
             title="Confirmer et clôturer"
             loading={busy}
+            disabled={adminPending}
             icon="ribbon-outline"
             onPress={() => run(() => clientConfirm(id), 'Collaboration terminée')}
+          />
+        ) : null}
+
+        {adminPending ? (
+          <View style={styles.adminBox}>
+            <Ionicons name="hourglass-outline" size={18} color={colors.warning} />
+            <Text style={styles.adminText}>
+              Un administrateur examine cette collaboration. La clôture reprendra après sa décision.
+            </Text>
+          </View>
+        ) : !closed ? (
+          <Button
+            title="Demander l’arbitrage d’un administrateur"
+            variant="ghost"
+            icon="shield-outline"
+            loading={busy}
+            onPress={() =>
+              Alert.alert(
+                'Demander un arbitrage',
+                'Un administrateur de la plateforme examinera la collaboration et pourra la valider. Continuer ?',
+                [
+                  { text: 'Annuler', style: 'cancel' },
+                  {
+                    text: 'Demander',
+                    onPress: () => run(() => requestAdminApproval(id), 'Demande envoyée à l’administrateur'),
+                  },
+                ]
+              )
+            }
           />
         ) : null}
 
@@ -453,6 +572,27 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   actionTitle: { fontWeight: '700', marginBottom: spacing.sm, color: colors.text },
+  actionHint: { fontSize: 13, color: colors.textMuted, lineHeight: 19, marginBottom: spacing.sm },
+  adminBox: {
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'flex-start',
+    backgroundColor: colors.warningSoft,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  adminText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.text },
+  besoinToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 12,
+  },
+  besoinToggleText: { fontSize: 14, fontWeight: '700', color: colors.primary },
+  besoinMuted: { fontSize: 13, color: colors.textMuted, paddingTop: 8 },
+  besoinBody: { paddingTop: 8 },
+  besoinDesc: { fontSize: 14, lineHeight: 20, color: colors.text, paddingBottom: 4 },
   reviewBox: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,

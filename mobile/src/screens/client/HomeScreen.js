@@ -7,6 +7,7 @@ import {
   ActivityStrip,
   HomeHero,
   HomeSection,
+  MoneySummary,
   QuietEmpty,
   ShortcutRow,
 } from '../../components/HomeShell';
@@ -17,7 +18,11 @@ import { useAppData } from '../../contexts/AppDataContext';
 import { useRefreshOnReconnect } from '../../hooks/useRefreshOnReconnect';
 import { fetchMyBesoins, fetchMessages, fetchTransactions } from '../../services/dataService';
 import { extractErrorMessage } from '../../services/authService';
-import { transactionSummary, pickTransactionNextAction } from '../../utils/collaborationView';
+import {
+  pickTransactionNextAction,
+  transactionSummary,
+  transactionTotals,
+} from '../../utils/collaborationView';
 import { getUserId } from '../../utils/messageThreads';
 import { pickTitle } from '../../utils/format';
 
@@ -80,6 +85,7 @@ export default function ClientHomeScreen({ navigation }) {
     (t) => t.statut !== 'terminee' && t.statut !== 'annulee'
   );
   const recentCollabs = collabsActives.slice(0, 4);
+  const totals = transactionTotals(transactions);
   const recentBesoins = ouverts.slice(0, 3);
   const unread = messages.filter(
     (m) => getUserId(m.destinataire) === user?.id && !m.lu
@@ -129,6 +135,13 @@ export default function ClientHomeScreen({ navigation }) {
               value: unread,
               onPress: () => navigation.navigate('MessagesTab'),
             },
+          ]}
+        />
+
+        <MoneySummary
+          items={[
+            { label: 'Dépensé', value: totals.done, hint: 'Collaborations terminées' },
+            { label: 'Engagé', value: totals.ongoing, hint: 'Collaborations en cours' },
           ]}
         />
 
