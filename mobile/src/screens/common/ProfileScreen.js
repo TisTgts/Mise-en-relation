@@ -442,7 +442,7 @@ export default function ProfileScreen({ navigation }) {
         keyboardShouldPersistTaps="handled"
       >
         <LinearGradient
-          colors={[colors.primaryDark, colors.primary, '#3B82F6']}
+          colors={[colors.primaryDark, colors.primary, colors.primaryMid]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[styles.hero, { paddingTop: insets.top + spacing.md }]}
@@ -800,7 +800,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: 'rgba(14,165,233,0.2)',
+    backgroundColor: colors.heroGlow,
     bottom: 10,
     left: -30,
   },

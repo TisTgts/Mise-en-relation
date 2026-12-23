@@ -6,6 +6,8 @@ export const colors = {
   primarySoft: '#DBEAFE',
   primaryMuted: '#EFF6FF',
   accent: '#0EA5E9',
+  /** Halo décoratif des en-têtes colorés. */
+  heroGlow: 'rgba(14,165,233,0.22)',
   background: '#F1F5F9',
   surface: '#FFFFFF',
   text: '#0F172A',
@@ -48,7 +50,7 @@ export const radii = {
 
 export const shadows = {
   card: {
-    shadowColor: '#1E3A8A',
+    shadowColor: colors.primaryDark,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,

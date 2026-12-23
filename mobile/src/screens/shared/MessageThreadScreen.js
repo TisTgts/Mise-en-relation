@@ -560,7 +560,7 @@ const styles = StyleSheet.create({
   attachmentImage: { width: 200, height: 150, borderRadius: radii.md },
   attachmentLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, paddingVertical: 4 },
   attachmentLinkText: { flex: 1, fontSize: 13, color: colors.primary, textDecorationLine: 'underline' },
-  attachmentLinkTextMine: { color: '#E0E7FF' },
+  attachmentLinkTextMine: { color: colors.primarySoft },
   time: { marginTop: 4, fontSize: 10, color: colors.textMuted },
   timeMine: { textAlign: 'right' },
   composer: {
@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radii.sm,
-    backgroundColor: '#EFF6FF',
+    backgroundColor: colors.primaryMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
