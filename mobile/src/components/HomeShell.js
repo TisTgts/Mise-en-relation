@@ -30,7 +30,7 @@ export function HomeHero({
 
   return (
     <LinearGradient
-      colors={[colors.primaryDark, colors.primary, '#3B82F6']}
+      colors={[colors.primaryDark, colors.primary, colors.primaryMid]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.hero}
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: 'rgba(14,165,233,0.22)',
+    backgroundColor: colors.heroGlow,
     bottom: 20,
     left: -40,
   },
